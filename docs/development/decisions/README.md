@@ -7,7 +7,9 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 ## In force
 
-None yet.
+| Record                                                                    | Decision                                         | Rule                                                         |
+| ------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------ |
+| [20261206-rolling-ap-mac-unique-id](20261206-rolling-ap-mac-unique-id.md) | Identify a cluster by a rolling access point MAC | `.agents/instructions/aruba_api.config_flow.instructions.md` |
 
 ## History
 

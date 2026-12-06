@@ -1,0 +1,18 @@
+{
+  "domain": "aruba_api",
+  "name": "Aruba API",
+  "categories": [
+    "computers_network.routers_network",
+    "presence_location.network_presence"
+  ],
+  "codeowners": [
+    "@apaperclip"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/apaperclip/aruba_api",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/apaperclip/aruba_api/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

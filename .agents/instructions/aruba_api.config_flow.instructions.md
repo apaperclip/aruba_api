@@ -1,0 +1,24 @@
+---
+name: "Aruba API config flow and cluster identity"
+description: "How this integration identifies an Aruba Instant cluster across the config flow and the coordinator"
+applyTo: "custom_components/**/config_flow_handler/**/*.py, custom_components/**/config_flow.py, custom_components/**/coordinator/**/*.py, custom_components/**/coordinator.py"
+paths:
+  - "custom_components/**/config_flow_handler/**/*.py"
+  - "custom_components/**/config_flow.py"
+  - "custom_components/**/coordinator/**/*.py"
+  - "custom_components/**/coordinator.py"
+---
+
+# Aruba API config flow instructions
+
+Adds to `blueprint.config_flow` and `blueprint.coordinator`; it does not repeat them.
+
+## Traps
+
+- **The config entry unique ID is an access point MAC, and "same cluster" means membership, not equality.** Check
+  whether the stored ID is in the snapshot's set of `format_mac()` AP MACs — never compare it with the current
+  master, which moves on failover. The coordinator moves the ID after ~10 polls without it, and never onto another
+  entry's ID.
+- **Never build an entity unique ID from the config entry unique ID.** It moves; entities use `entry.entry_id`.
+
+Source: docs/development/decisions/20261206-rolling-ap-mac-unique-id.md
