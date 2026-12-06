@@ -114,10 +114,7 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
                 translation_key="update_error",
             ) from err
         except Exception as err:
-            _LOGGER.error(
-                "Unexpected %s while updating Aruba Instant data",
-                type(err).__name__,
-            )
+            _LOGGER.debug("Unexpected error while updating Aruba Instant data", exc_info=True)
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="update_error",

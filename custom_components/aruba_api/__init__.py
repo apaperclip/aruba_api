@@ -184,8 +184,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ArubaConfigEntry) -> Non
 
 async def async_unload_entry(hass: HomeAssistant, entry: ArubaConfigEntry) -> None:
     """Unload an Aruba config entry."""
-    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        return
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
 
     try:
         await entry.runtime_data.client.async_close()
