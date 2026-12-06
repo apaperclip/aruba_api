@@ -1,11 +1,11 @@
-"""Constants for aruba_api."""
+"""Constants for the Aruba integration."""
 
-from logging import Logger, getLogger
-
-LOGGER: Logger = getLogger(__package__)
+from datetime import timedelta
 
 DOMAIN = "aruba_api"
-ATTRIBUTION = "Data provided by http://jsonplaceholder.typicode.com/"
 
-CONF_FILTER_REPLACEMENT_THRESHOLD = "filter_replacement_threshold"
-DEFAULT_FILTER_REPLACEMENT_THRESHOLD = 10
+DEFAULT_PORT = 4343
+DEFAULT_VERIFY_SSL = True
+CONF_TRACKED_CLIENTS = "tracked_clients"
+MANUFACTURER = "Aruba"
+SCAN_INTERVAL = timedelta(seconds=30)

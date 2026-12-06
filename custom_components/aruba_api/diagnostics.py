@@ -1,53 +1,33 @@
-"""
-Diagnostics support for aruba_api.
+"""Diagnostics support for Aruba Instant."""
 
-https://contributors.home-assistant.io/core/integrations/diagnostics/
-"""
+from dataclasses import asdict
+from typing import Any
 
-from typing import TYPE_CHECKING, Any
+from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
+from homeassistant.core import HomeAssistant
 
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
-from homeassistant.helpers.redact import async_redact_data
+from . import ArubaConfigEntry
 
-if TYPE_CHECKING:
-    from homeassistant.core import HomeAssistant
-
-    from .data import ArubaConfigEntry
-
-TO_REDACT = {
-    CONF_PASSWORD,
-    CONF_USERNAME,
-    "api_key",
-    "serial_number",
-    "token",
-}
+CONFIG_REDACT = {CONF_HOST, CONF_PASSWORD, CONF_USERNAME}
+CLUSTER_REDACT = {"management_address", "master_ap", "name"}
+ACCESS_POINT_REDACT = {"ip_address", "mac", "name", "serial"}
 
 
-async def async_get_config_entry_diagnostics(
-    hass: HomeAssistant,
-    entry: ArubaConfigEntry,
-) -> dict[str, Any]:
-    """
-    Return diagnostics for a config entry.
-
-    Returns:
-        The redacted entry configuration and the current coordinator state.
-
-    """
-    coordinator = entry.runtime_data.coordinator
-
-    return {
-        "entry": {
-            "version": entry.version,
-            "minor_version": entry.minor_version,
-            "state": str(entry.state),
-            "data": async_redact_data(entry.data, TO_REDACT),
-            "options": async_redact_data(entry.options, TO_REDACT),
-        },
+async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ArubaConfigEntry) -> dict[str, Any]:
+    """Return diagnostics for an Aruba config entry."""
+    coordinator = entry.runtime_data
+    result: dict[str, Any] = {
+        "config": async_redact_data(entry.data, CONFIG_REDACT),
         "coordinator": {
             "last_update_success": coordinator.last_update_success,
-            "update_interval": str(coordinator.update_interval),
-            "last_exception": str(coordinator.last_exception) if coordinator.last_exception else None,
-            "data": async_redact_data(coordinator.data, TO_REDACT),
+            "last_exception": (type(coordinator.last_exception).__name__ if coordinator.last_exception else None),
         },
     }
+    snapshot = coordinator.data
+    result["cluster"] = async_redact_data(asdict(snapshot.cluster), CLUSTER_REDACT)
+    result["access_points"] = [
+        async_redact_data(asdict(access_point), ACCESS_POINT_REDACT) for access_point in snapshot.access_points
+    ]
+    result["parsed_client_count"] = len(snapshot.clients)
+    return result

@@ -1,39 +1,27 @@
 {
   "entity": {
     "sensor": {
-      "filter_life": {
-        "default": "mdi:air-filter"
-      }
-    },
-    "switch": {
-      "child_lock": {
-        "default": "mdi:lock",
-        "state": {
-          "off": "mdi:lock-open-variant"
-        }
+      "access_points": {
+        "default": "mdi:access-point-network"
       },
-      "led_display": {
-        "default": "mdi:led-on",
-        "state": {
-          "off": "mdi:led-off"
-        }
+      "client_associated_ap": {
+        "default": "mdi:access-point-network"
+      },
+      "client_ip_address": {
+        "default": "mdi:ip-network"
+      },
+      "connected_clients": {
+        "default": "mdi:account-multiple"
+      },
+      "ip_address": {
+        "default": "mdi:ip-network"
+      },
+      "master_access_point": {
+        "default": "mdi:access-point-network"
+      },
+      "master_access_point_name": {
+        "default": "mdi:access-point-network"
       }
-    },
-    "select": {
-      "fan_speed": {
-        "default": "mdi:fan",
-        "state": {
-          "low": "mdi:fan-speed-1",
-          "medium": "mdi:fan-speed-2",
-          "high": "mdi:fan-speed-3",
-          "auto": "mdi:fan-auto"
-        }
-      }
-    }
-  },
-  "services": {
-    "refresh_data": {
-      "service": "mdi:refresh"
     }
   }
 }

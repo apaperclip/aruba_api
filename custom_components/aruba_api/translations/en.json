@@ -1,144 +1,147 @@
 {
-  "config": {
-    "step": {
-      "user": {
-        "description": "If you need help with the configuration have a look at the [documentation]({documentation_url}).",
-        "data": {
-          "username": "Username",
-          "password": "Password"
+    "config": {
+        "abort": {
+            "already_configured": "Service is already configured",
+            "cannot_connect": "Failed to connect",
+            "invalid_auth": "Invalid authentication",
+            "invalid_host": "The host or URL is invalid.",
+            "invalid_response": "The controller returned unsupported data.",
+            "not_master": "The REST API is available only on the Aruba Instant master AP.",
+            "rest_disabled": "The REST API is not enabled on the controller.",
+            "unique_id_mismatch": "The connection settings belong to a different Aruba Instant cluster.",
+            "unknown": "Unexpected error"
         },
-        "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The password for that account. It is stored encrypted and never written to the log."
-        }
-      },
-      "reconfigure": {
-        "description": "Update the credentials for this integration.",
-        "data": {
-          "username": "Username",
-          "password": "Password"
+        "error": {
+            "cannot_connect": "Failed to connect",
+            "invalid_auth": "Invalid authentication",
+            "invalid_host": "The host or URL is invalid.",
+            "invalid_response": "The controller returned malformed or unsupported command output.",
+            "not_master": "Connect to the Aruba Instant master AP or virtual controller address.",
+            "rest_disabled": "Enable the REST API on the master AP with `allow-rest-api` before continuing.",
+            "unknown": "Unexpected error"
         },
-        "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The password for that account."
+        "step": {
+            "reauth_confirm": {
+                "data": {
+                    "password": "Password",
+                    "username": "Username"
+                },
+                "data_description": {
+                    "password": "The controller administrator password.",
+                    "username": "The controller administrator username."
+                },
+                "description": "Enter the current credentials for {name}.",
+                "title": "Authentication expired for {name}"
+            },
+            "reconfigure": {
+                "data": {
+                    "host": "Host",
+                    "port": "Port",
+                    "verify_ssl": "Verify SSL certificate"
+                },
+                "data_description": {
+                    "host": "The hostname or IP address of the Aruba Instant master AP or virtual controller.",
+                    "port": "The HTTPS REST API port.",
+                    "verify_ssl": "Verify the controller's TLS certificate."
+                },
+                "description": "Update the connection settings for {name}.",
+                "title": "Reconfigure Aruba Instant"
+            },
+            "user": {
+                "data": {
+                    "host": "Host",
+                    "password": "Password",
+                    "port": "Port",
+                    "username": "Username",
+                    "verify_ssl": "Verify SSL certificate"
+                },
+                "data_description": {
+                    "host": "The hostname or IP address of the Aruba Instant master AP or virtual controller.",
+                    "password": "The controller administrator password.",
+                    "port": "The HTTPS REST API port. The default is 4343.",
+                    "username": "The controller administrator username.",
+                    "verify_ssl": "Verify the controller's TLS certificate. Disable only if the certificate cannot be trusted."
+                },
+                "description": "Enable the REST API on the Aruba Instant master AP with `allow-rest-api`, then enter the controller connection details.",
+                "title": "Add Aruba Instant"
+            }
         }
-      },
-      "reauth_confirm": {
-        "title": "Reauthenticate integration",
-        "description": "The credentials for {username} are no longer valid. Provide updated credentials to restore access.",
-        "data": {
-          "username": "Username",
-          "password": "Password"
+    },
+    "entity": {
+        "binary_sensor": {
+            "connected": {
+                "name": "Connected"
+            },
+            "is_master": {
+                "name": "Master"
+            }
         },
-        "data_description": {
-          "username": "The account name you use to sign in to the device.",
-          "password": "The current password for that account."
+        "sensor": {
+            "access_points": {
+                "name": "Access points"
+            },
+            "client_associated_ap": {
+                "name": "Associated access point"
+            },
+            "client_ip_address": {
+                "name": "IP address"
+            },
+            "connected_clients": {
+                "name": "Connected clients"
+            },
+            "ip_address": {
+                "name": "IP address"
+            },
+            "master_access_point": {
+                "name": "Master IP address"
+            },
+            "master_access_point_name": {
+                "name": "Master access point"
+            }
         }
-      }
     },
-    "error": {
-      "cannot_connect": "Unable to connect to the server.",
-      "invalid_auth": "The username or password is wrong.",
-      "unknown": "An unknown error occurred."
-    },
-    "abort": {
-      "already_configured": "This entry is already configured."
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Integration options",
-        "description": "Adjust how this integration interprets the device.",
-        "data": {
-          "filter_replacement_threshold": "Filter replacement threshold"
+    "exceptions": {
+        "authentication_error": {
+            "message": "Authentication with the Aruba Instant controller failed."
         },
-        "data_description": {
-          "filter_replacement_threshold": "Report that the filter needs replacing once its remaining life drops below this percentage."
+        "connection_error": {
+            "message": "Communication with the Aruba Instant controller failed."
+        },
+        "invalid_response": {
+            "message": "The Aruba Instant controller returned malformed or unsupported command output."
+        },
+        "not_master": {
+            "message": "The REST request was sent to an access point that is not the current master."
+        },
+        "rest_disabled": {
+            "message": "The REST API is not enabled on the Aruba Instant controller."
+        },
+        "update_error": {
+            "message": "The Aruba Instant controller could not provide an updated snapshot."
         }
-      }
-    }
-  },
-  "exceptions": {
-    "authentication_failed": {
-      "message": "Authentication failed during the data update."
     },
-    "update_failed": {
-      "message": "Failed to fetch data from the device."
-    },
-    "switch_set_failed": {
-      "message": "Failed to change the {name} setting on the device."
-    },
-    "number_set_failed": {
-      "message": "Failed to set the target humidity on the device."
-    },
-    "reset_filter_failed": {
-      "message": "Failed to reset the filter timer on the device."
-    },
-    "fan_speed_set_failed": {
-      "message": "Failed to change the fan speed on the device."
-    },
-    "fan_state_set_failed": {
-      "message": "Failed to turn the fan on or off."
-    },
-    "invalid_fan_speed": {
-      "message": "{speed} is not a fan speed this device supports."
-    }
-  },
-  "entity": {
-    "sensor": {
-      "filter_life": {
-        "name": "Filter life remaining"
-      },
-      "runtime": {
-        "name": "Total runtime"
-      }
-    },
-    "binary_sensor": {
-      "filter_replacement": {
-        "name": "Filter replacement needed"
-      }
-    },
-    "switch": {
-      "child_lock": {
-        "name": "Child lock"
-      },
-      "led_display": {
-        "name": "LED display"
-      }
-    },
-    "select": {
-      "fan_speed": {
-        "name": "Fan speed",
-        "state": {
-          "low": "Low",
-          "medium": "Medium",
-          "high": "High",
-          "auto": "Auto"
+    "issues": {
+        "deprecated_yaml": {
+            "description": "The Aruba device tracker YAML configuration has been imported. This integration now uses the Aruba Instant HTTPS REST API instead of SSH.\n\n1. Confirm that the REST API is enabled on the master AP with `allow-rest-api`.\n2. Complete any required reauthentication or TLS configuration from **Settings > Devices & services**.\n3. Remove the Aruba platform from the `device_tracker` section of `configuration.yaml`.\n4. Restart Home Assistant.\n\nThe imported integration will continue polling after the YAML is removed.",
+            "title": "Remove the deprecated Aruba YAML configuration"
+        },
+        "deprecated_yaml_import_failed": {
+            "description": "Home Assistant could not import the Aruba device tracker YAML configuration because the new integration uses the Aruba Instant HTTPS REST API instead of SSH.\n\n1. Enable the REST API on the master AP with `allow-rest-api`.\n2. Add Aruba from **Settings > Devices & services** using the master AP or virtual controller address.\n3. Configure port 4343 and TLS certificate verification as required by your controller.\n4. Remove the Aruba platform from the `device_tracker` section of `configuration.yaml`.\n5. Restart Home Assistant.\n\nNo Aruba presence data will be available until UI setup succeeds.",
+            "title": "The Aruba YAML configuration could not be imported"
         }
-      }
     },
-    "number": {
-      "target_humidity": {
-        "name": "Target humidity"
-      }
-    },
-    "button": {
-      "reset_filter": {
-        "name": "Reset filter timer"
-      }
-    }
-  },
-  "services": {
-    "refresh_data": {
-      "name": "Refresh data",
-      "description": "Fetches the current device state immediately instead of waiting for the next poll.",
-      "fields": {
-        "config_entry_id": {
-          "name": "Integration entry",
-          "description": "The configuration entry to refresh."
+    "options": {
+        "step": {
+            "init": {
+                "data": {
+                    "tracked_clients": "Clients to track"
+                },
+                "data_description": {
+                    "tracked_clients": "Only selected clients get a device tracker and client sensors."
+                },
+                "description": "Choose which discovered wireless clients Aruba should track.",
+                "title": "Client devices"
+            }
         }
-      }
     }
-  }
 }
