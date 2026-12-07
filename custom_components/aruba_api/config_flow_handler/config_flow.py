@@ -148,11 +148,7 @@ class ArubaConfigFlow(ConfigFlow, domain=DOMAIN):
                 if result := await self._async_validate(normalized_input, errors):
                     if entry.unique_id not in result.cluster_macs:
                         return self.async_abort(reason="unique_id_mismatch")
-                    return self.async_update_reload_and_abort(
-                        entry,
-                        data=normalized_input,
-                        title=result.title,
-                    )
+                    return self.async_update_reload_and_abort(entry, data=normalized_input)
 
         return self.async_show_form(
             step_id="reconfigure",

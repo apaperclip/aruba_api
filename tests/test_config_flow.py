@@ -347,3 +347,16 @@ async def test_reconfigure_checks_cluster_membership(
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == reason
+
+
+async def test_reconfigure_keeps_a_renamed_title(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """Reconfigure changes what the user entered, not the name they gave the entry."""
+    hass.config_entries.async_update_entry(init_integration, title="Head office")
+    result = await init_integration.start_reconfigure_flow(hass)
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: VC_IP, CONF_PORT: 8443, CONF_VERIFY_SSL: True}
+    )
+
+    assert result["reason"] == "reconfigure_successful"
+    assert init_integration.title == "Head office"
