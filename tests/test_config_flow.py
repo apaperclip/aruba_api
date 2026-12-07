@@ -1,8 +1,10 @@
 """Config flow: user setup, reauthentication, reconfigure and the client selection options."""
 
+from collections.abc import Callable
 from unittest.mock import AsyncMock, MagicMock
 
 from aioarubainstant import (
+    ArubaAccessPoint,
     ArubaInstantAuthenticationError,
     ArubaInstantCommandError,
     ArubaInstantConnectionError,
@@ -10,6 +12,7 @@ from aioarubainstant import (
     ArubaInstantNotMasterError,
     ArubaInstantParseError,
     ArubaInstantRestDisabledError,
+    ArubaInstantSnapshot,
 )
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -21,6 +24,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
 VC_IP = "192.0.2.1"
+LOBBY_MAC = "aa:bb:cc:00:00:01"
+HALL_MAC = "aa:bb:cc:00:00:02"
 PHONE_MAC = "11:22:33:44:55:01"
 LAPTOP_MAC = "11:22:33:44:55:02"
 
@@ -45,7 +50,7 @@ async def test_user_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> No
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Office"
     assert result["data"] == USER_INPUT
-    assert result["result"].unique_id == VC_IP
+    assert result["result"].unique_id == LOBBY_MAC
     mock_setup_entry.assert_awaited_once()
 
 
@@ -117,16 +122,62 @@ async def test_user_flow_invalid_host_recovers(hass: HomeAssistant, host: str) -
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
+@pytest.mark.parametrize(
+    ("existing_unique_id", "host"),
+    [
+        pytest.param(LOBBY_MAC, VC_IP, id="same-master"),
+        pytest.param(HALL_MAC, "aruba.example.com", id="other-member-other-address"),
+    ],
+)
 @pytest.mark.usefixtures("mock_api")
-async def test_user_flow_already_configured(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
-    """The same cluster cannot be added twice."""
-    config_entry.add_to_hass(hass)
+async def test_user_flow_already_configured(hass: HomeAssistant, existing_unique_id: str, host: str) -> None:
+    """A cluster any configured entry already identifies by one of its access points cannot be added again."""
+    MockConfigEntry(domain=DOMAIN, unique_id=existing_unique_id, data=USER_INPUT).add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {**USER_INPUT, CONF_HOST: host})
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+@pytest.mark.usefixtures("mock_setup_entry")
+async def test_user_flow_without_a_master_uses_the_lowest_mac(
+    hass: HomeAssistant, mock_api: MagicMock, snapshot_factory: Callable[..., ArubaInstantSnapshot]
+) -> None:
+    """With no access point marked as master, the lowest MAC identifies the cluster."""
+    mock_api.async_get_snapshot.return_value = snapshot_factory(
+        access_points=(
+            ArubaAccessPoint(mac="AA:BB:CC:00:00:09", name="annex", ip_address="192.0.2.12"),
+            ArubaAccessPoint(mac="aa-bb-cc-00-00-03", name="hall", ip_address="192.0.2.11"),
+        )
+    )
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
 
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "already_configured"
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == "aa:bb:cc:00:00:03"
+
+
+@pytest.mark.usefixtures("mock_setup_entry")
+async def test_user_flow_without_access_point_macs_recovers(
+    hass: HomeAssistant, mock_api: MagicMock, snapshot_factory: Callable[..., ArubaInstantSnapshot]
+) -> None:
+    """A cluster that reports no access point MAC cannot be identified, so the flow asks again."""
+    snapshot = mock_api.async_get_snapshot.return_value
+    mock_api.async_get_snapshot.return_value = snapshot_factory(
+        access_points=(ArubaAccessPoint(mac=None, name="lobby", serial="CN0000001"),)
+    )
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_response"}
+
+    mock_api.async_get_snapshot.return_value = snapshot
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
 async def test_reauth(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
@@ -214,3 +265,85 @@ async def test_options_select_clients(hass: HomeAssistant, init_integration: Moc
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert init_integration.options == {CONF_TRACKED_CLIENTS: [PHONE_MAC, LAPTOP_MAC]}
+
+
+def _other_master(snapshot_factory: Callable[..., ArubaInstantSnapshot]) -> ArubaInstantSnapshot:
+    """The same cluster after failover: the hall is master, the lobby an ordinary member."""
+    return snapshot_factory(
+        access_points=(
+            ArubaAccessPoint(mac=LOBBY_MAC, name="lobby", ip_address="192.0.2.10"),
+            ArubaAccessPoint(mac=HALL_MAC, name="hall", ip_address="192.0.2.11*", is_master=True),
+        )
+    )
+
+
+def _other_cluster(snapshot_factory: Callable[..., ArubaInstantSnapshot]) -> ArubaInstantSnapshot:
+    """A cluster that shares no access point with the configured one."""
+    return snapshot_factory(
+        access_points=(ArubaAccessPoint(mac="aa:bb:cc:99:99:01", name="warehouse", is_master=True),)
+    )
+
+
+async def test_reauth_accepts_the_same_cluster_after_failover(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    mock_api: MagicMock,
+    snapshot_factory: Callable[..., ArubaInstantSnapshot],
+) -> None:
+    """A different master is still the same cluster, and the unique ID does not change."""
+    result = await init_integration.start_reauth_flow(hass)
+    mock_api.async_get_snapshot.return_value = _other_master(snapshot_factory)
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "admin", CONF_PASSWORD: "new-password"}
+    )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+    assert init_integration.unique_id == LOBBY_MAC
+
+
+async def test_reauth_rejects_another_cluster(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    mock_api: MagicMock,
+    snapshot_factory: Callable[..., ArubaInstantSnapshot],
+) -> None:
+    """Credentials that reach a cluster without the entry's access point are not stored."""
+    result = await init_integration.start_reauth_flow(hass)
+    mock_api.async_get_snapshot.return_value = _other_cluster(snapshot_factory)
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "admin", CONF_PASSWORD: "new-password"}
+    )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "unique_id_mismatch"
+    assert init_integration.data[CONF_PASSWORD] == "test-password"
+
+
+@pytest.mark.parametrize(
+    ("snapshot_builder", "reason"),
+    [
+        pytest.param(_other_master, "reconfigure_successful", id="same-cluster-new-master"),
+        pytest.param(_other_cluster, "unique_id_mismatch", id="other-cluster"),
+    ],
+)
+async def test_reconfigure_checks_cluster_membership(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    mock_api: MagicMock,
+    snapshot_factory: Callable[..., ArubaInstantSnapshot],
+    snapshot_builder: Callable[[Callable[..., ArubaInstantSnapshot]], ArubaInstantSnapshot],
+    reason: str,
+) -> None:
+    """Reconfigure accepts the same cluster under a new master and refuses a different one."""
+    result = await init_integration.start_reconfigure_flow(hass)
+    mock_api.async_get_snapshot.return_value = snapshot_builder(snapshot_factory)
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: "192.0.2.50", CONF_PORT: 4343, CONF_VERIFY_SSL: True}
+    )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == reason

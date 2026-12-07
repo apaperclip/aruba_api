@@ -50,3 +50,20 @@ def virtual_controller_name(snapshot: ArubaInstantSnapshot, fallback: str) -> st
     master = master_access_point(snapshot)
     master_access_point_name = master.name if master else None
     return snapshot.cluster.name or master_access_point_name or snapshot.cluster.master_ap or fallback
+
+
+def cluster_macs(snapshot: ArubaInstantSnapshot) -> set[str]:
+    """Return the formatted MACs of every access point in the cluster."""
+    return {
+        format_mac(mac)
+        for access_point in snapshot.access_points
+        if access_point.mac and (mac := access_point.mac.strip())
+    }
+
+
+def preferred_cluster_mac(snapshot: ArubaInstantSnapshot) -> str | None:
+    """Return the MAC that identifies the cluster now: the master's, else the lowest one."""
+    master = master_access_point(snapshot)
+    if master is not None and master.mac and (mac := master.mac.strip()):
+        return format_mac(mac)
+    return min(cluster_macs(snapshot), default=None)

@@ -1,6 +1,6 @@
 """Shared fixtures for the aruba_api tests."""
 
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 import logging
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -109,6 +109,12 @@ def mock_api() -> Generator[MagicMock]:
 
 
 @pytest.fixture
+def snapshot_factory() -> Callable[..., ArubaInstantSnapshot]:
+    """Return the snapshot builder, for tests that need other access points or clients."""
+    return make_snapshot
+
+
+@pytest.fixture
 def mock_setup_entry() -> Generator[AsyncMock]:
     """Keep a config flow test from setting the created entry up."""
     with patch(SETUP_ENTRY, return_value=None) as setup_entry:
@@ -122,7 +128,7 @@ def config_entry(request: pytest.FixtureRequest) -> MockConfigEntry:
         domain=DOMAIN,
         entry_id=ENTRY_ID,
         title="Office",
-        unique_id=VC_IP,
+        unique_id=LOBBY_MAC,
         data=ENTRY_DATA,
         options=getattr(request, "param", {}),
     )

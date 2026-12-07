@@ -22,7 +22,13 @@ from homeassistant.core import callback
 
 from .options_flow import ArubaOptionsFlow
 from .schemas import CONNECTION_SCHEMA, REAUTH_SCHEMA, RECONFIGURE_SCHEMA
-from .validators import ArubaConfigFlowResult, async_validate_input, exception_classes, normalize_data
+from .validators import (
+    ArubaConfigFlowResult,
+    NoAccessPointMacError,
+    async_validate_input,
+    exception_classes,
+    normalize_data,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -57,7 +63,7 @@ class ArubaConfigFlow(ConfigFlow, domain=DOMAIN):
             errors["base"] = "rest_disabled"
         except ArubaInstantNotMasterError:
             errors["base"] = "not_master"
-        except ArubaInstantCommandError, ArubaInstantParseError:
+        except ArubaInstantCommandError, ArubaInstantParseError, NoAccessPointMacError:
             errors["base"] = "invalid_response"
         except ArubaInstantError as err:
             _LOGGER.debug(
@@ -85,6 +91,11 @@ class ArubaConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "invalid_host"
             else:
                 if result := await self._async_validate(normalized_input, errors):
+                    if any(
+                        entry.unique_id in result.cluster_macs
+                        for entry in self._async_current_entries(include_ignore=False)
+                    ):
+                        return self.async_abort(reason="already_configured")
                     await self.async_set_unique_id(result.unique_id)
                     self._abort_if_unique_id_configured()
                     return self.async_create_entry(
@@ -109,8 +120,8 @@ class ArubaConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data = {**entry.data, **user_input}
             if result := await self._async_validate(data, errors):
-                await self.async_set_unique_id(result.unique_id)
-                self._abort_if_unique_id_mismatch()
+                if entry.unique_id not in result.cluster_macs:
+                    return self.async_abort(reason="unique_id_mismatch")
                 return self.async_update_reload_and_abort(
                     entry,
                     data_updates=user_input,
@@ -135,8 +146,8 @@ class ArubaConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "invalid_host"
             else:
                 if result := await self._async_validate(normalized_input, errors):
-                    await self.async_set_unique_id(result.unique_id)
-                    self._abort_if_unique_id_mismatch()
+                    if entry.unique_id not in result.cluster_macs:
+                        return self.async_abort(reason="unique_id_mismatch")
                     return self.async_update_reload_and_abort(
                         entry,
                         data=normalized_input,

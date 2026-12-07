@@ -17,12 +17,13 @@ from aioarubainstant import (
     ArubaInstantSnapshot,
 )
 
-from custom_components.aruba_api.const import DOMAIN, SCAN_INTERVAL
-from custom_components.aruba_api.utils.cluster import access_point_key
+from custom_components.aruba_api.const import DOMAIN, SCAN_INTERVAL, UNIQUE_ID_GRACE_POLLS
+from custom_components.aruba_api.utils.cluster import access_point_key, cluster_macs, preferred_cluster_mac
 from custom_components.aruba_api.utils.ssl import get_ssl_context
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME, CONF_VERIFY_SSL
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -36,6 +37,7 @@ _LOGGER = logging.getLogger(__name__)
 class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
     """Coordinate Aruba Instant snapshots."""
 
+    config_entry: ArubaConfigEntry
     access_points: dict[str, ArubaAccessPoint]
     clients: dict[str, ArubaClient]
 
@@ -63,6 +65,7 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
         self.access_points = {}
         self.clients = {}
         self.discovered_clients: dict[str, str] = {}
+        self._polls_without_identity = 0
         self._client_catalog_store: Store[dict[str, str]] = Store(hass, 1, f"{DOMAIN}_{config_entry.entry_id}_clients")
 
     async def async_load_client_catalog(self) -> None:
@@ -135,7 +138,49 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
                 catalog_changed = True
         if catalog_changed:
             self._client_catalog_store.async_delay_save(lambda: self.discovered_clients, 5)
+        self._async_track_cluster_identity(snapshot)
         return snapshot
+
+    @callback
+    def _async_track_cluster_identity(self, snapshot: ArubaInstantSnapshot) -> None:
+        """Move the entry's unique ID to a current access point once its own has left the cluster for good."""
+        entry = self.config_entry
+        macs = cluster_macs(snapshot)
+        issue_id = f"cluster_conflict_{entry.entry_id}"
+        if not macs or entry.unique_id in macs:
+            self._polls_without_identity = 0
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+
+        self._polls_without_identity += 1
+        if self._polls_without_identity < UNIQUE_ID_GRACE_POLLS:
+            return
+
+        if other := next(
+            (
+                other
+                for other in self.hass.config_entries.async_entries(DOMAIN, include_ignore=False)
+                if other.entry_id != entry.entry_id and other.unique_id in macs
+            ),
+            None,
+        ):
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                config_entry_id=entry.entry_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.ERROR,
+                translation_key="cluster_conflict",
+                translation_placeholders={"title": entry.title, "other_title": other.title},
+            )
+            return
+
+        new_unique_id = preferred_cluster_mac(snapshot)
+        _LOGGER.debug("Access point %s left the cluster; identifying it by %s", entry.unique_id, new_unique_id)
+        self.hass.config_entries.async_update_entry(entry, unique_id=new_unique_id)
+        self._polls_without_identity = 0
+        ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
     async def _async_get_snapshot(self) -> ArubaInstantSnapshot:
         """Fetch a snapshot, retrying once after a transient failure."""

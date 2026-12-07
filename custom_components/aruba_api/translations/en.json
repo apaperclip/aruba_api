@@ -126,5 +126,11 @@
         "title": "Client devices"
       }
     }
+  },
+  "issues": {
+    "cluster_conflict": {
+      "title": "Two Aruba setups share access points",
+      "description": "The access point that identified {title} has left its cluster, and the access points it now reports include one that already identifies {other_title}. Both setups appear to reach the same Aruba Instant cluster.\n\nRemove the setup you no longer need from **Settings > Devices & services**. This message clears itself once only one setup reaches the cluster."
+    }
   }
 }

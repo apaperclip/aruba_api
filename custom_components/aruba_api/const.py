@@ -9,3 +9,5 @@ DEFAULT_VERIFY_SSL = True
 CONF_TRACKED_CLIENTS = "tracked_clients"
 MANUFACTURER = "Aruba"
 SCAN_INTERVAL = timedelta(seconds=30)
+# Consecutive successful polls without the access point that identifies the entry before the unique ID moves.
+UNIQUE_ID_GRACE_POLLS = 10

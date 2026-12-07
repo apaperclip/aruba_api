@@ -6,11 +6,9 @@ from typing import Any
 
 from aioarubainstant import ArubaInstantClient, ArubaInstantError, ArubaInstantSnapshot
 
-from custom_components.aruba_api.utils.cluster import virtual_controller_name
+from custom_components.aruba_api.utils.cluster import cluster_macs, preferred_cluster_mac, virtual_controller_name
 from custom_components.aruba_api.utils.ssl import get_ssl_context
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME, CONF_VERIFY_SSL
-
-from .sanitizers import normalize_host
 
 
 def exception_classes(err: BaseException) -> str:
@@ -23,25 +21,22 @@ def exception_classes(err: BaseException) -> str:
     return " -> ".join(classes)
 
 
+class NoAccessPointMacError(Exception):
+    """The controller reported no access point MAC to identify the cluster by."""
+
+
 @dataclass(frozen=True, slots=True)
 class ArubaConfigFlowResult:
     """Validated Aruba connection information."""
 
     snapshot: ArubaInstantSnapshot
     unique_id: str
+    cluster_macs: frozenset[str]
 
     @property
     def title(self) -> str:
         """Return the config entry title."""
         return virtual_controller_name(self.snapshot, self.unique_id)
-
-
-def cluster_unique_id(snapshot: ArubaInstantSnapshot, fallback_host: str) -> str:
-    """Return the best available stable cluster identity."""
-    if management_address := snapshot.cluster.management_address:
-        with suppress(ValueError):
-            return normalize_host(management_address)[0]
-    return normalize_host(fallback_host)[0]
 
 
 async def async_validate_input(data: dict[str, Any]) -> ArubaConfigFlowResult:
@@ -59,7 +54,6 @@ async def async_validate_input(data: dict[str, Any]) -> ArubaConfigFlowResult:
         with suppress(ArubaInstantError):
             await client.async_close()
 
-    return ArubaConfigFlowResult(
-        snapshot,
-        cluster_unique_id(snapshot, data[CONF_HOST]),
-    )
+    if (unique_id := preferred_cluster_mac(snapshot)) is None:
+        raise NoAccessPointMacError
+    return ArubaConfigFlowResult(snapshot, unique_id, frozenset(cluster_macs(snapshot)))
