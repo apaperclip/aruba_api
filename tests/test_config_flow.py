@@ -1,0 +1,216 @@
+"""Config flow: user setup, reauthentication, reconfigure and the client selection options."""
+
+from unittest.mock import AsyncMock, MagicMock
+
+from aioarubainstant import (
+    ArubaInstantAuthenticationError,
+    ArubaInstantCommandError,
+    ArubaInstantConnectionError,
+    ArubaInstantError,
+    ArubaInstantNotMasterError,
+    ArubaInstantParseError,
+    ArubaInstantRestDisabledError,
+)
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
+
+from custom_components.aruba_api.const import CONF_TRACKED_CLIENTS, DOMAIN
+from homeassistant.config_entries import SOURCE_USER
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME, CONF_VERIFY_SSL
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+
+VC_IP = "192.0.2.1"
+PHONE_MAC = "11:22:33:44:55:01"
+LAPTOP_MAC = "11:22:33:44:55:02"
+
+USER_INPUT = {
+    CONF_HOST: VC_IP,
+    CONF_PORT: 4343,
+    CONF_USERNAME: "admin",
+    CONF_PASSWORD: "test-password",
+    CONF_VERIFY_SSL: True,
+}
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_user_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> None:
+    """A reachable controller creates an entry named after its cluster."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "user"
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Office"
+    assert result["data"] == USER_INPUT
+    assert result["result"].unique_id == VC_IP
+    mock_setup_entry.assert_awaited_once()
+
+
+@pytest.mark.usefixtures("mock_api", "mock_setup_entry")
+async def test_user_flow_takes_the_port_from_a_url(hass: HomeAssistant) -> None:
+    """An HTTPS URL in the host field sets host and port."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**USER_INPUT, CONF_HOST: "https://Aruba.Example.COM:8443/"}
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_HOST] == "aruba.example.com"
+    assert result["data"][CONF_PORT] == 8443
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        pytest.param(ArubaInstantAuthenticationError, "invalid_auth", id="invalid-auth"),
+        pytest.param(ArubaInstantConnectionError, "cannot_connect", id="cannot-connect"),
+        pytest.param(ArubaInstantRestDisabledError, "rest_disabled", id="rest-disabled"),
+        pytest.param(ArubaInstantNotMasterError, "not_master", id="not-master"),
+        pytest.param(ArubaInstantCommandError, "invalid_response", id="command-error"),
+        pytest.param(ArubaInstantParseError, "invalid_response", id="parse-error"),
+        pytest.param(ArubaInstantError, "cannot_connect", id="other-library-error"),
+        pytest.param(RuntimeError, "unknown", id="unexpected"),
+    ],
+)
+@pytest.mark.usefixtures("mock_setup_entry")
+async def test_user_flow_errors_recover(
+    hass: HomeAssistant, mock_api: MagicMock, error: type[Exception], reason: str
+) -> None:
+    """Each client failure shows its error, and the flow succeeds once the controller answers."""
+    snapshot = mock_api.async_get_snapshot.return_value
+    mock_api.async_get_snapshot.side_effect = error
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": reason}
+
+    mock_api.async_get_snapshot.side_effect = None
+    mock_api.async_get_snapshot.return_value = snapshot
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        pytest.param("ftp://192.0.2.1", id="wrong-scheme"),
+        pytest.param("https://192.0.2.1/path", id="with-path"),
+        pytest.param("https://user@192.0.2.1", id="with-credentials"),
+        pytest.param("   ", id="blank"),
+    ],
+)
+@pytest.mark.usefixtures("mock_api", "mock_setup_entry")
+async def test_user_flow_invalid_host_recovers(hass: HomeAssistant, host: str) -> None:
+    """A host that is not a hostname, an IP or an HTTPS URL is refused before connecting."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {**USER_INPUT, CONF_HOST: host})
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_host"}
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+@pytest.mark.usefixtures("mock_api")
+async def test_user_flow_already_configured(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
+    """The same cluster cannot be added twice."""
+    config_entry.add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+async def test_reauth(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """New credentials are validated and stored on the entry."""
+    result = await init_integration.start_reauth_flow(hass)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "reauth_confirm"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "operator", CONF_PASSWORD: "new-password"}
+    )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+    assert init_integration.data[CONF_USERNAME] == "operator"
+    assert init_integration.data[CONF_PASSWORD] == "new-password"
+
+
+async def test_reauth_error_recovers(
+    hass: HomeAssistant, init_integration: MockConfigEntry, mock_api: MagicMock
+) -> None:
+    """Rejected credentials keep the form open until valid ones are entered."""
+    snapshot = mock_api.async_get_snapshot.return_value
+    result = await init_integration.start_reauth_flow(hass)
+
+    mock_api.async_get_snapshot.side_effect = ArubaInstantAuthenticationError
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "admin", CONF_PASSWORD: "wrong"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_auth"}
+
+    mock_api.async_get_snapshot.side_effect = None
+    mock_api.async_get_snapshot.return_value = snapshot
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_USERNAME: "admin", CONF_PASSWORD: "right"}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+
+
+async def test_reconfigure(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """Connection settings change without touching the credentials."""
+    result = await init_integration.start_reconfigure_flow(hass)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "reconfigure"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: VC_IP, CONF_PORT: 8443, CONF_VERIFY_SSL: False}
+    )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert init_integration.data == {**USER_INPUT, CONF_PORT: 8443, CONF_VERIFY_SSL: False}
+
+
+async def test_reconfigure_invalid_host_recovers(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """An invalid host keeps the reconfigure form open."""
+    result = await init_integration.start_reconfigure_flow(hass)
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: "ftp://x", CONF_PORT: 4343, CONF_VERIFY_SSL: True}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_host"}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: VC_IP, CONF_PORT: 4343, CONF_VERIFY_SSL: True}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+
+
+async def test_options_select_clients(hass: HomeAssistant, init_integration: MockConfigEntry) -> None:
+    """The options form lists the seen clients and stores the selection."""
+    result = await hass.config_entries.options.async_init(init_integration.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    options = result["data_schema"].schema[CONF_TRACKED_CLIENTS].config["options"]
+    assert [option["value"] for option in options] == [PHONE_MAC, LAPTOP_MAC]
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_TRACKED_CLIENTS: [LAPTOP_MAC, PHONE_MAC]}
+    )
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert init_integration.options == {CONF_TRACKED_CLIENTS: [PHONE_MAC, LAPTOP_MAC]}
