@@ -1,20 +1,8 @@
-"""Helpers for Aruba Instant devices."""
+"""Helpers that read cluster facts from an Aruba Instant snapshot."""
 
 from aioarubainstant import ArubaAccessPoint, ArubaInstantSnapshot
 
 from homeassistant.helpers.device_registry import format_mac
-
-from .const import DOMAIN
-
-
-def api_device_identifier(entry_id: str) -> tuple[str, str]:
-    """Return the API endpoint device identifier."""
-    return (DOMAIN, f"{entry_id}_api")
-
-
-def virtual_controller_device_identifier(entry_id: str) -> tuple[str, str]:
-    """Return the virtual controller device identifier."""
-    return (DOMAIN, f"{entry_id}_virtual_controller")
 
 
 def access_point_key(access_point: ArubaAccessPoint) -> str | None:
@@ -62,8 +50,3 @@ def virtual_controller_name(snapshot: ArubaInstantSnapshot, fallback: str) -> st
     master = master_access_point(snapshot)
     master_access_point_name = master.name if master else None
     return snapshot.cluster.name or master_access_point_name or snapshot.cluster.master_ap or fallback
-
-
-def access_point_device_identifier(entry_id: str, access_point_id: str) -> tuple[str, str]:
-    """Return an access point device identifier."""
-    return (DOMAIN, f"{entry_id}_ap_{access_point_id}")

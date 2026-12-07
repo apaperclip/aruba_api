@@ -1,7 +1,7 @@
 """Data update coordinator for Aruba Instant."""
 
 import logging
-from typing import override
+from typing import TYPE_CHECKING, override
 
 from aioarubainstant import (
     ArubaAccessPoint,
@@ -17,7 +17,9 @@ from aioarubainstant import (
     ArubaInstantSnapshot,
 )
 
-from homeassistant.config_entries import ConfigEntry
+from custom_components.aruba_api.const import DOMAIN, SCAN_INTERVAL
+from custom_components.aruba_api.utils.cluster import access_point_key
+from custom_components.aruba_api.utils.ssl import get_ssl_context
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME, CONF_VERIFY_SSL
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -25,9 +27,8 @@ from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import DOMAIN, SCAN_INTERVAL
-from .helpers import access_point_key
-from .ssl import get_ssl_context
+if TYPE_CHECKING:
+    from custom_components.aruba_api.data import ArubaConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
     def __init__(
         self,
         hass: HomeAssistant,
-        config_entry: ConfigEntry[ArubaDataUpdateCoordinator],
+        config_entry: ArubaConfigEntry,
     ) -> None:
         """Initialize the Aruba coordinator."""
         super().__init__(
