@@ -6,10 +6,9 @@ from aioarubainstant import ArubaClient
 
 from custom_components.aruba_api.coordinator import ArubaDataUpdateCoordinator
 from custom_components.aruba_api.data import ArubaConfigEntry
+from custom_components.aruba_api.entity_utils.device_info import client_device_info
 from homeassistant.components.device_tracker import ScannerEntity
 from homeassistant.core import callback
-from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 
@@ -31,11 +30,7 @@ class ArubaScannerEntity(CoordinatorEntity[ArubaDataUpdateCoordinator], ScannerE
         self._mac = mac
         self._unique_id = f"{entry.entry_id}_{mac}"
         self._attr_mac_address = mac
-        name = client.hostname if client and client.hostname else mac
-        self._attr_device_info = DeviceInfo(
-            connections={(dr.CONNECTION_NETWORK_MAC, mac)},
-            name=name,
-        )
+        self._attr_device_info = client_device_info(coordinator.hass, entry.entry_id, mac, client)
         self._update_client(client)
 
     @property

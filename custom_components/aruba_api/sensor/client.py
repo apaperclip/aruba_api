@@ -8,9 +8,9 @@ from aioarubainstant import ArubaClient
 
 from custom_components.aruba_api.coordinator import ArubaDataUpdateCoordinator
 from custom_components.aruba_api.data import ArubaConfigEntry
+from custom_components.aruba_api.entity_utils.device_info import client_device_info
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
 from homeassistant.const import EntityCategory
-from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -60,10 +60,7 @@ class ArubaClientSensor(CoordinatorEntity[ArubaDataUpdateCoordinator], SensorEnt
         self.entity_description = description
         self._mac = mac
         self._attr_unique_id = f"{entry.entry_id}_client_{mac}_{description.key}"
-        self._attr_device_info = DeviceInfo(
-            connections={(CONNECTION_NETWORK_MAC, mac)},
-            name=client.hostname if client and client.hostname else mac,
-        )
+        self._attr_device_info = client_device_info(coordinator.hass, entry.entry_id, mac, client)
 
     @property
     @override

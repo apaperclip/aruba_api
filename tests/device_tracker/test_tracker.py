@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 PHONE_MAC = "11:22:33:44:55:01"
+LAPTOP_MAC = "11:22:33:44:55:02"
 ENTRY_ID = "01JARUBATESTENTRY000000000"
 
 
@@ -69,6 +70,30 @@ async def test_client_leaving_goes_not_home(
 
 @pytest.mark.parametrize("config_entry", [{CONF_TRACKED_CLIENTS: [PHONE_MAC]}], indirect=True)
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_offline_client_is_restored_with_its_name(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    mock_api: MagicMock,
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """A selected client offline at startup keeps its tracker and its device name."""
+    snapshot = mock_api.async_get_snapshot.return_value
+    mock_api.async_get_snapshot.return_value = type(snapshot)(
+        cluster=snapshot.cluster, access_points=snapshot.access_points, clients=(), _raw_output={}
+    )
+
+    await _reload(hass, init_integration)
+
+    assert hass.states.get("device_tracker.phone").state == STATE_NOT_HOME
+    device = device_registry.async_get_device_by_connection(
+        (dr.CONNECTION_NETWORK_MAC, PHONE_MAC), init_integration.entry_id
+    )
+    assert device is not None
+    assert device.name == "phone"
+
+
+@pytest.mark.parametrize("config_entry", [{CONF_TRACKED_CLIENTS: [PHONE_MAC]}], indirect=True)
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_deselected_client_is_removed(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
@@ -87,3 +112,16 @@ async def test_deselected_client_is_removed(
         )
         is None
     )
+
+
+@pytest.mark.parametrize("config_entry", [{CONF_TRACKED_CLIENTS: [LAPTOP_MAC]}], indirect=True)
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_client_without_hostname_is_named_after_its_mac(
+    init_integration: MockConfigEntry, device_registry: dr.DeviceRegistry
+) -> None:
+    """A new client that reports no hostname gets a device named after its MAC."""
+    device = device_registry.async_get_device_by_connection(
+        (dr.CONNECTION_NETWORK_MAC, LAPTOP_MAC), init_integration.entry_id
+    )
+    assert device is not None
+    assert device.name == LAPTOP_MAC
