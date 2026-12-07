@@ -44,7 +44,7 @@ def make_snapshot(
             ArubaAccessPoint(
                 mac=LOBBY_MAC,
                 name="lobby",
-                ip_address="192.0.2.10*",
+                ip_address="192.0.2.10",
                 model="AP-515",
                 serial="CN0000001",
                 firmware="8.10.0.0",
@@ -65,7 +65,7 @@ def make_snapshot(
     if clients is None:
         clients = (
             ArubaClient(mac=PHONE_MAC, hostname="phone", ip_address="192.0.2.100", associated_ap="lobby"),
-            ArubaClient(mac=LAPTOP_MAC, hostname=None, ip_address="192.0.2.101", associated_ap="192.0.2.10"),
+            ArubaClient(mac=LAPTOP_MAC, hostname=None, ip_address="192.0.2.101", associated_ap="lobby"),
         )
     return ArubaInstantSnapshot(
         cluster=ArubaCluster(

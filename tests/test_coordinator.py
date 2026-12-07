@@ -29,7 +29,7 @@ def lobby_replaced(snapshot_factory: Callable[..., ArubaInstantSnapshot]) -> Aru
     return snapshot_factory(
         access_points=(
             ArubaAccessPoint(mac="aa:bb:cc:00:00:02", name="hall", ip_address="192.0.2.11"),
-            ArubaAccessPoint(mac=ANNEX_MAC, name="annex", ip_address="192.0.2.12*", is_master=True),
+            ArubaAccessPoint(mac=ANNEX_MAC, name="annex", ip_address="192.0.2.12", is_master=True),
         )
     )
 

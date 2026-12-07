@@ -272,7 +272,7 @@ def _other_master(snapshot_factory: Callable[..., ArubaInstantSnapshot]) -> Arub
     return snapshot_factory(
         access_points=(
             ArubaAccessPoint(mac=LOBBY_MAC, name="lobby", ip_address="192.0.2.10"),
-            ArubaAccessPoint(mac=HALL_MAC, name="hall", ip_address="192.0.2.11*", is_master=True),
+            ArubaAccessPoint(mac=HALL_MAC, name="hall", ip_address="192.0.2.11", is_master=True),
         )
     )
 

@@ -11,13 +11,15 @@ from aioarubainstant import (
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.aruba_api.const import DOMAIN
+from custom_components.aruba_api.const import CONF_TRACKED_CLIENTS, DOMAIN
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
 LOBBY_MAC = "aa:bb:cc:00:00:01"
 HALL_MAC = "aa:bb:cc:00:00:02"
+PHONE_MAC = "11:22:33:44:55:01"
+LAPTOP_MAC = "11:22:33:44:55:02"
 
 
 async def test_setup_and_unload(hass: HomeAssistant, init_integration: MockConfigEntry, mock_api: MagicMock) -> None:
@@ -91,3 +93,18 @@ async def test_device_tree(
     assert lobby.via_device_id == controller.id
     assert hall.via_device_id == controller.id
     assert lobby.connections == {(dr.CONNECTION_NETWORK_MAC, LOBBY_MAC)}
+
+
+@pytest.mark.parametrize("config_entry", [{CONF_TRACKED_CLIENTS: [PHONE_MAC, LAPTOP_MAC]}], indirect=True)
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_selected_clients_sit_under_their_access_point(
+    init_integration: MockConfigEntry, device_registry: dr.DeviceRegistry
+) -> None:
+    """A selected client's device is reached through the access point it is associated with."""
+    entry_id = init_integration.entry_id
+    lobby = device_registry.async_get_device_by_identifier((DOMAIN, f"{entry_id}_ap_mac:{LOBBY_MAC}"), entry_id)
+    assert lobby is not None
+    for mac in (PHONE_MAC, LAPTOP_MAC):
+        client = device_registry.async_get_device_by_connection((dr.CONNECTION_NETWORK_MAC, mac), entry_id)
+        assert client is not None
+        assert client.via_device_id == lobby.id
