@@ -24,10 +24,9 @@ class ArubaControllerAccessPointClientsSensor(ArubaAccessPointEntity, SensorEnti
         coordinator: ArubaDataUpdateCoordinator,
         entry: ArubaConfigEntry,
         access_point_id: str,
-        access_point: ArubaAccessPoint | None = None,
     ) -> None:
         """Initialize an Aruba access point client count on the controller."""
-        super().__init__(coordinator, entry, access_point_id, access_point)
+        super().__init__(coordinator, entry, access_point_id)
         self._attr_device_info = DeviceInfo(identifiers={virtual_controller_device_identifier(entry.entry_id)})
         self._attr_has_entity_name = False
         self._attr_unique_id = f"{entry.entry_id}_virtual_controller_ap_{access_point_id}_connected_clients"

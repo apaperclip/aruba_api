@@ -211,7 +211,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_api'), ('aruba_api', '01JARUBATESTENTRY000000000_virtual_controller')]>,
+    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_virtual_controller')]>,
     'disabled_by': None,
     'domain': 'binary_sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,

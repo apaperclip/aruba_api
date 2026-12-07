@@ -4,12 +4,12 @@ from typing import override
 
 from custom_components.aruba_api.coordinator import ArubaDataUpdateCoordinator
 from custom_components.aruba_api.data import ArubaConfigEntry
-from custom_components.aruba_api.entity import ArubaApiEntity
+from custom_components.aruba_api.entity import ArubaVirtualControllerEntity
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.const import EntityCategory
 
 
-class ArubaApiConnectivityBinarySensor(ArubaApiEntity, BinarySensorEntity):
+class ArubaApiConnectivityBinarySensor(ArubaVirtualControllerEntity, BinarySensorEntity):
     """Represent connectivity to the Aruba API endpoint."""
 
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY

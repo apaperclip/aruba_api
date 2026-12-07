@@ -24,13 +24,6 @@ async def async_setup_entry(
     """Set up Aruba sensors."""
     coordinator = entry.runtime_data
     entity_registry = er.async_get(hass)
-    if obsolete_entity_id := entity_registry.async_get_entity_id(
-        SENSOR_DOMAIN,
-        entry.domain,
-        f"{entry.entry_id}_virtual_controller_ip_address",
-    ):
-        entity_registry.async_remove(obsolete_entity_id)
-
     async_add_entities(
         ArubaVirtualControllerSensor(coordinator, entry, description) for description in VIRTUAL_CONTROLLER_SENSORS
     )
@@ -41,7 +34,7 @@ async def async_setup_entry(
     @callback
     def add_access_point_entities() -> None:
         new_entities: list[SensorEntity] = []
-        for access_point_id, access_point in coordinator.access_points.items():
+        for access_point_id in coordinator.access_points:
             for description in ACCESS_POINT_SENSORS:
                 if (access_point_id, description.key) in tracked:
                     continue
@@ -52,7 +45,6 @@ async def async_setup_entry(
                         entry,
                         access_point_id,
                         description,
-                        access_point,
                     )
                 )
             if access_point_id not in controller_tracked:
@@ -62,7 +54,6 @@ async def async_setup_entry(
                         coordinator,
                         entry,
                         access_point_id,
-                        access_point,
                     )
                 )
         if not new_entities:
@@ -96,7 +87,6 @@ async def async_setup_entry(
                     entry,
                     access_point_id,
                     description,
-                    coordinator.access_points.get(access_point_id),
                 )
             )
             break
@@ -122,7 +112,6 @@ async def async_setup_entry(
                 coordinator,
                 entry,
                 access_point_id,
-                coordinator.access_points.get(access_point_id),
             )
         )
 

@@ -3,11 +3,6 @@
 from custom_components.aruba_api.const import DOMAIN
 
 
-def api_device_identifier(entry_id: str) -> tuple[str, str]:
-    """Return the API endpoint device identifier."""
-    return (DOMAIN, f"{entry_id}_api")
-
-
 def virtual_controller_device_identifier(entry_id: str) -> tuple[str, str]:
     """Return the virtual controller device identifier."""
     return (DOMAIN, f"{entry_id}_virtual_controller")

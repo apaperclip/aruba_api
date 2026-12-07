@@ -19,7 +19,6 @@ class ArubaAccessPointEntity(CoordinatorEntity[ArubaDataUpdateCoordinator]):
         coordinator: ArubaDataUpdateCoordinator,
         entry: ArubaConfigEntry,
         access_point_id: str,
-        access_point: ArubaAccessPoint | None = None,
     ) -> None:
         """Initialize an Aruba access point entity."""
         super().__init__(coordinator)

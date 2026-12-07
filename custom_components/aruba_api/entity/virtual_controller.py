@@ -20,7 +20,3 @@ class ArubaVirtualControllerEntity(CoordinatorEntity[ArubaDataUpdateCoordinator]
         """Initialize an Aruba virtual controller entity."""
         super().__init__(coordinator)
         self._attr_device_info = DeviceInfo(identifiers={virtual_controller_device_identifier(entry.entry_id)})
-
-
-class ArubaApiEntity(ArubaVirtualControllerEntity):
-    """Base entity for the Aruba API endpoint, merged into the virtual controller."""

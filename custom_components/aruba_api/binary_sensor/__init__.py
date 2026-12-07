@@ -38,7 +38,6 @@ async def async_setup_entry(
                 coordinator,
                 entry,
                 access_point_id,
-                coordinator.access_points[access_point_id],
             )
             for access_point_id in sorted(new_access_points)
         ]
@@ -47,7 +46,6 @@ async def async_setup_entry(
                 coordinator,
                 entry,
                 access_point_id,
-                coordinator.access_points[access_point_id],
             )
             for access_point_id in sorted(new_master_access_points)
         )
@@ -75,7 +73,6 @@ async def async_setup_entry(
                     coordinator,
                     entry,
                     access_point_id,
-                    coordinator.access_points.get(access_point_id),
                 )
             )
         elif entity_entry.unique_id.endswith("_is_master"):
@@ -88,7 +85,6 @@ async def async_setup_entry(
                     coordinator,
                     entry,
                     access_point_id,
-                    coordinator.access_points.get(access_point_id),
                 )
             )
 

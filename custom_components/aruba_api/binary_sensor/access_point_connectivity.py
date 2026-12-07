@@ -2,8 +2,6 @@
 
 from typing import override
 
-from aioarubainstant import ArubaAccessPoint
-
 from custom_components.aruba_api.coordinator import ArubaDataUpdateCoordinator
 from custom_components.aruba_api.data import ArubaConfigEntry
 from custom_components.aruba_api.entity import ArubaAccessPointEntity
@@ -23,10 +21,9 @@ class ArubaAccessPointConnectivityBinarySensor(ArubaAccessPointEntity, BinarySen
         coordinator: ArubaDataUpdateCoordinator,
         entry: ArubaConfigEntry,
         access_point_id: str,
-        access_point: ArubaAccessPoint | None = None,
     ) -> None:
         """Initialize access point connectivity."""
-        super().__init__(coordinator, entry, access_point_id, access_point)
+        super().__init__(coordinator, entry, access_point_id)
         self._attr_unique_id = f"{entry.entry_id}_ap_{access_point_id}_connected"
 
     @property

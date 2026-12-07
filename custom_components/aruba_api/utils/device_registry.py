@@ -6,7 +6,6 @@ from custom_components.aruba_api.const import DOMAIN, MANUFACTURER
 from custom_components.aruba_api.data import ArubaConfigEntry
 from custom_components.aruba_api.entity_utils.device_info import (
     access_point_device_identifier,
-    api_device_identifier,
     virtual_controller_device_identifier,
 )
 from homeassistant.components.device_tracker import DOMAIN as DEVICE_TRACKER_DOMAIN
@@ -56,17 +55,6 @@ def update_devices(
     coordinator = entry.runtime_data
     device_registry = dr.async_get(hass)
     host = entry.data[CONF_HOST]
-    api_identifier = api_device_identifier(entry.entry_id)
-    virtual_controller_identifier = virtual_controller_device_identifier(entry.entry_id)
-
-    api_device = device_registry.async_get_device_by_identifier(api_identifier, entry.entry_id)
-    virtual_controller = device_registry.async_get_device_by_identifier(virtual_controller_identifier, entry.entry_id)
-    if api_device is not None and virtual_controller is not None and api_device.id != virtual_controller.id:
-        entity_registry = er.async_get(hass)
-        for entity in er.async_entries_for_device(entity_registry, api_device.id, include_disabled_entities=True):
-            entity_registry.async_update_entity(entity.entity_id, device_id=virtual_controller.id)
-        device_registry.async_remove_device(api_device.id)
-
     cluster = coordinator.data.cluster
     virtual_controller_device = device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
@@ -75,7 +63,7 @@ def update_devices(
             host=host,
             port=entry.data[CONF_PORT],
         ),
-        identifiers={api_identifier, virtual_controller_identifier},
+        identifiers={virtual_controller_device_identifier(entry.entry_id)},
         manufacturer=MANUFACTURER,
         name=cluster.name or entry.title,
         sw_version=cluster.version,

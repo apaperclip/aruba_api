@@ -49,10 +49,9 @@ class ArubaAccessPointSensor(ArubaAccessPointEntity, SensorEntity):
         entry: ArubaConfigEntry,
         access_point_id: str,
         description: ArubaAccessPointSensorEntityDescription,
-        access_point: ArubaAccessPoint | None = None,
     ) -> None:
         """Initialize an Aruba access point sensor."""
-        super().__init__(coordinator, entry, access_point_id, access_point)
+        super().__init__(coordinator, entry, access_point_id)
         self.entity_description = description
         self._attr_unique_id = f"{entry.entry_id}_ap_{access_point_id}_{description.key}"
 
