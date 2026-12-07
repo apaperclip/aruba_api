@@ -9,7 +9,7 @@ from aioarubainstant import ArubaInstantSnapshot
 from custom_components.aruba_api.coordinator import ArubaDataUpdateCoordinator
 from custom_components.aruba_api.data import ArubaConfigEntry
 from custom_components.aruba_api.entity import ArubaVirtualControllerEntity
-from custom_components.aruba_api.utils.cluster import master_access_point, master_access_point_address
+from custom_components.aruba_api.utils.cluster import master_access_point, master_access_point_ip_address
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.typing import StateType
@@ -33,7 +33,7 @@ VIRTUAL_CONTROLLER_SENSORS: tuple[ArubaSnapshotSensorEntityDescription, ...] = (
         key="master_access_point",
         translation_key="master_access_point",
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=master_access_point_address,
+        value_fn=master_access_point_ip_address,
     ),
     ArubaSnapshotSensorEntityDescription(
         key="master_access_point_name",
@@ -66,12 +66,6 @@ class ArubaVirtualControllerSensor(ArubaVirtualControllerEntity, SensorEntity):
         super().__init__(coordinator, entry)
         self.entity_description = description
         self._attr_unique_id = f"{entry.entry_id}_virtual_controller_{description.key}"
-
-    @property
-    @override
-    def available(self) -> bool:
-        """Return whether the statistic is available."""
-        return super().available and self.native_value is not None
 
     @property
     @override

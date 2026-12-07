@@ -16,8 +16,8 @@ from homeassistant.helpers.typing import StateType
 class ArubaControllerAccessPointClientsSensor(ArubaAccessPointEntity, SensorEntity):
     """Represent an access point client count on the virtual controller device."""
 
-    _attr_icon = "mdi:account-multiple"
     _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_translation_key = "access_point_connected_clients"
 
     def __init__(
         self,
@@ -28,20 +28,16 @@ class ArubaControllerAccessPointClientsSensor(ArubaAccessPointEntity, SensorEnti
         """Initialize an Aruba access point client count on the controller."""
         super().__init__(coordinator, entry, access_point_id)
         self._attr_device_info = DeviceInfo(identifiers={virtual_controller_device_identifier(entry.entry_id)})
-        self._attr_has_entity_name = False
+        self._attr_translation_placeholders = {
+            "access_point": _access_point_name(access_point_id, coordinator.access_points.get(access_point_id))
+        }
         self._attr_unique_id = f"{entry.entry_id}_virtual_controller_ap_{access_point_id}_connected_clients"
 
     @property
     @override
-    def name(self) -> str:
-        """Return the access point client count sensor name."""
-        return f"{_access_point_name(self._access_point_id, self.access_point)} connected clients"
-
-    @property
-    @override
     def available(self) -> bool:
-        """Return whether the access point statistic is available."""
-        return super().available and self.native_value is not None
+        """Return whether the access point is in the latest snapshot."""
+        return super().available and self.access_point is not None
 
     @property
     @override

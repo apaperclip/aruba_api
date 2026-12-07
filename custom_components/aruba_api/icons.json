@@ -21,6 +21,9 @@
       },
       "master_access_point_name": {
         "default": "mdi:access-point-network"
+      },
+      "access_point_connected_clients": {
+        "default": "mdi:account-multiple"
       }
     }
   }

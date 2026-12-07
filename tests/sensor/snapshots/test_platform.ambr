@@ -328,7 +328,7 @@
     'domain': 'sensor',
     'entity_category': None,
     'entity_id': 'sensor.office_hall_connected_clients',
-    'has_entity_name': False,
+    'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
     'id': <ANY>,
@@ -339,13 +339,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:account-multiple',
+    'original_icon': None,
     'original_name': 'hall connected clients',
     'platform': 'aruba_api',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'access_point_connected_clients',
     'unique_id': '01JARUBATESTENTRY000000000_virtual_controller_ap_mac:aa:bb:cc:00:00:02_connected_clients',
     'unit_of_measurement': None,
   })
@@ -354,7 +354,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Office hall connected clients',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:account-multiple',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'context': <ANY>,
@@ -382,7 +381,7 @@
     'domain': 'sensor',
     'entity_category': None,
     'entity_id': 'sensor.office_lobby_connected_clients',
-    'has_entity_name': False,
+    'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
     'id': <ANY>,
@@ -393,13 +392,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:account-multiple',
+    'original_icon': None,
     'original_name': 'lobby connected clients',
     'platform': 'aruba_api',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'access_point_connected_clients',
     'unique_id': '01JARUBATESTENTRY000000000_virtual_controller_ap_mac:aa:bb:cc:00:00:01_connected_clients',
     'unit_of_measurement': None,
   })
@@ -408,7 +407,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Office lobby connected clients',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:account-multiple',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'context': <ANY>,

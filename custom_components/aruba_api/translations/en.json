@@ -90,6 +90,9 @@
       },
       "master_access_point_name": {
         "name": "Master access point"
+      },
+      "access_point_connected_clients": {
+        "name": "{access_point} connected clients"
       }
     }
   },

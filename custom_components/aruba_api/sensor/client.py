@@ -65,8 +65,8 @@ class ArubaClientSensor(CoordinatorEntity[ArubaDataUpdateCoordinator], SensorEnt
     @property
     @override
     def available(self) -> bool:
-        """Return whether the client statistic is available."""
-        return super().available and self.native_value is not None
+        """Return whether the client is in the latest snapshot."""
+        return super().available and self._mac in self.coordinator.clients
 
     @property
     @override

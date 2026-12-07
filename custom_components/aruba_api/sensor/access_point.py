@@ -58,8 +58,8 @@ class ArubaAccessPointSensor(ArubaAccessPointEntity, SensorEntity):
     @property
     @override
     def available(self) -> bool:
-        """Return whether the access point statistic is available."""
-        return super().available and self.native_value is not None
+        """Return whether the access point is in the latest snapshot."""
+        return super().available and self.access_point is not None
 
     @property
     @override

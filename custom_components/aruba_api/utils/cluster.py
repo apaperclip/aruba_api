@@ -1,5 +1,8 @@
 """Helpers that read cluster facts from an Aruba Instant snapshot."""
 
+from contextlib import suppress
+from ipaddress import ip_address
+
 from aioarubainstant import ArubaAccessPoint, ArubaInstantSnapshot
 
 from homeassistant.helpers.device_registry import format_mac
@@ -36,13 +39,14 @@ def master_access_point(snapshot: ArubaInstantSnapshot) -> ArubaAccessPoint | No
     )
 
 
-def master_access_point_address(snapshot: ArubaInstantSnapshot) -> str | None:
-    """Return the master access point as reported by the cluster."""
+def master_access_point_ip_address(snapshot: ArubaInstantSnapshot) -> str | None:
+    """Return the current master access point's IP, never the virtual controller's or a name."""
+    if (master := master_access_point(snapshot)) is not None and (address := access_point_ip_address(master)):
+        return address
     if master_ap := snapshot.cluster.master_ap:
-        return master_ap
-    if (master := master_access_point(snapshot)) is None:
-        return None
-    return master.name or master.ip_address or master.mac
+        with suppress(ValueError):
+            return str(ip_address(master_ap.removesuffix("*").strip()))
+    return None
 
 
 def virtual_controller_name(snapshot: ArubaInstantSnapshot, fallback: str) -> str:
