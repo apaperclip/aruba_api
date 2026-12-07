@@ -21,7 +21,7 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     tracked_clients = set(entry.options.get(CONF_TRACKED_CLIENTS, []))
     tracked: set[str] = set()
-    unique_id_prefix = f"{entry.unique_id}_"
+    unique_id_prefix = f"{entry.entry_id}_"
 
     @callback
     def add_new_entities() -> None:

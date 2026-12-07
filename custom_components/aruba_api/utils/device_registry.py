@@ -24,7 +24,7 @@ def remove_untracked_client_devices(
     """Remove client device records that are no longer selected."""
     device_registry = dr.async_get(hass)
     entity_registry = er.async_get(hass)
-    unique_id_prefix = f"{entry.unique_id}_"
+    unique_id_prefix = f"{entry.entry_id}_"
 
     for device in dr.async_entries_for_config_entry(device_registry, entry.entry_id):
         if device.identifiers or len(device.connections) != 1:

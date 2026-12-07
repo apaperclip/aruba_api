@@ -29,7 +29,7 @@ class ArubaScannerEntity(CoordinatorEntity[ArubaDataUpdateCoordinator], ScannerE
         """Initialize an Aruba client tracker."""
         super().__init__(coordinator)
         self._mac = mac
-        self._unique_id = f"{entry.unique_id}_{mac}"
+        self._unique_id = f"{entry.entry_id}_{mac}"
         self._attr_mac_address = mac
         name = client.hostname if client and client.hostname else mac
         self._attr_device_info = DeviceInfo(
@@ -41,7 +41,7 @@ class ArubaScannerEntity(CoordinatorEntity[ArubaDataUpdateCoordinator], ScannerE
     @property
     @override
     def unique_id(self) -> str:
-        """Return a unique ID scoped to the Aruba cluster."""
+        """Return a unique ID scoped to the config entry; ScannerEntity would otherwise use the bare MAC."""
         return self._unique_id
 
     @property
