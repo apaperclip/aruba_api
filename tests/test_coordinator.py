@@ -91,6 +91,8 @@ async def test_conflict_with_another_entry_raises_a_repair(
     issue = issue_registry.async_get_issue(DOMAIN, issue_id)
     assert issue is not None
     assert issue.translation_placeholders == {"title": "Office", "other_title": "Annex"}
+    assert issue.learn_more_url is not None
+    assert issue.learn_more_url.endswith("CONFIGURATION.md#two-aruba-setups-share-access-points")
 
     await hass.config_entries.async_remove(other.entry_id)
     await _poll(hass, freezer)

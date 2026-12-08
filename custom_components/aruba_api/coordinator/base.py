@@ -17,7 +17,7 @@ from aioarubainstant import (
     ArubaInstantSnapshot,
 )
 
-from custom_components.aruba_api.const import DOMAIN, SCAN_INTERVAL, UNIQUE_ID_GRACE_POLLS
+from custom_components.aruba_api.const import CLUSTER_CONFLICT_URL, DOMAIN, SCAN_INTERVAL, UNIQUE_ID_GRACE_POLLS
 from custom_components.aruba_api.utils.cluster import access_point_key, cluster_serials, preferred_cluster_serial
 from custom_components.aruba_api.utils.ssl import get_ssl_context
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME, CONF_VERIFY_SSL
@@ -172,6 +172,7 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
                 is_fixable=False,
                 severity=ir.IssueSeverity.ERROR,
                 translation_key="cluster_conflict",
+                learn_more_url=CLUSTER_CONFLICT_URL,
                 translation_placeholders={"title": entry.title, "other_title": other.title},
             )
             return
