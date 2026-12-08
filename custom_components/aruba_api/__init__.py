@@ -6,8 +6,8 @@ import logging
 
 from aioarubainstant import ArubaInstantError
 
-from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
+from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
 from .const import CONF_TRACKED_CLIENTS
@@ -36,6 +36,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ArubaConfigEntry) -> Non
         raise
 
     entry.runtime_data = coordinator
+
+    async def _async_close_client(_: Event) -> None:
+        with suppress(ArubaInstantError):
+            await coordinator.client.async_close()
+
+    # Home Assistant does not unload entries when it stops; log out of the controller and close the session here.
+    entry.async_on_unload(hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, _async_close_client))
     tracked_clients = set(entry.options.get(CONF_TRACKED_CLIENTS, []))
     remove_untracked_client_devices(hass, entry, tracked_clients)
     update_devices(hass, entry)

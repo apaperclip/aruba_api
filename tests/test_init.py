@@ -1,6 +1,7 @@
 """Setup, unload, setup failures and the device tree."""
 
 from collections.abc import Callable
+import logging
 from unittest.mock import MagicMock
 
 from aioarubainstant import (
@@ -16,6 +17,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.aruba_api.const import CONF_TRACKED_CLIENTS, DOMAIN
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
@@ -135,3 +137,17 @@ async def test_reported_mac_becomes_a_connection_not_the_key(
     )
     assert lobby is not None
     assert lobby.connections == {(dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:00:00:01")}
+
+
+async def test_stopping_home_assistant_closes_the_session(
+    hass: HomeAssistant, init_integration: MockConfigEntry, mock_api: MagicMock, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Home Assistant does not unload entries when it stops, so the session is closed on the stop event."""
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+
+    mock_api.async_close.assert_awaited_once()
+
+    await hass.config_entries.async_unload(init_integration.entry_id)
+    await hass.async_block_till_done()
+    assert not [record for record in caplog.records if record.levelno >= logging.ERROR]
