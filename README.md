@@ -22,283 +22,49 @@ Uncomment and customize these badges if you want to use them:
 
 <!-- ha-marketplace:exclude-end -->
 
+Aruba API brings an [Aruba Instant](https://www.arubanetworks.com/products/wireless/access-points/instant-access-points/)
+Wi-Fi cluster into Home Assistant. It reads the cluster through the REST API of the virtual controller: which access
+points are online and which one is the master, how many clients each one serves, and — for the clients you pick —
+whether they are home, so a phone on your Wi-Fi can drive presence automations.
+
 ## ✨ Features
 
-- **Easy Setup**: Simple configuration through the UI - no YAML required
-- **Air Quality Monitoring**: Track AQI and PM2.5 levels in real-time
-- **Filter Management**: Monitor filter life and get replacement alerts
-- **Smart Control**: Adjust fan speed, target humidity, and operating modes
-- **Child Lock**: Safety feature to prevent accidental changes
-- **Diagnostic Info**: View filter life, runtime hours, and device statistics
-- **Reconfigurable**: Change credentials anytime without removing the integration
-- **Options Flow**: Choose when the filter replacement warning turns on
-- **Custom Actions**: Advanced control with built-in actions
-
-**This integration will set up the following platforms.**
-
-| Platform        | Description                                              |
-| --------------- | -------------------------------------------------------- |
-| `sensor`        | Air quality index (AQI), PM2.5, filter life, and runtime |
-| `binary_sensor` | API connection status and filter replacement alert       |
-| `switch`        | Child lock and LED display controls                      |
-| `select`        | Fan speed selection (Low/Medium/High/Auto)               |
-| `number`        | Target humidity setting (30-80%)                         |
-| `button`        | Reset filter timer after replacement                     |
-| `fan`           | Air purifier fan control with speed settings             |
-
-> [!TIP]
-> **Interactive Demo:** The entities are interconnected for demonstration.
-> Press the **Reset Filter Timer** button to see **Filter Life Remaining** update to 100%.
-> Changing the **Air Purifier** fan speed syncs the **Fan Speed** select, and vice versa.
+- **Set up from the UI** — host, credentials and TLS verification; no YAML.
+- **One device per access point**, under the cluster's virtual controller, with connectivity, master role, client count
+  and IP address.
+- **Presence for the clients you choose** — a device tracker plus IP address and associated access point sensors.
+  Clients you do not select get no entities at all.
+- **Follows the cluster** — access points that join appear on their own, a master failover is just a state change, and
+  an access point you decommission can be removed from the device page.
+- **Local polling** every 30 seconds, read-only: the integration never changes the controller's configuration.
 
 ## 🚀 Quick Start
 
-### Step 1: Install the Integration
-
-**Prerequisites:** Home Assistant 2026.11 or newer, which has the Marketplace built in (**Settings** → **Marketplace**).
-
-In the Marketplace, open this repository and select **Download**. It loads right away, without a restart.
-
-<!-- ha-marketplace:exclude-start -->
-
-Click the button below to open this repository in the Marketplace:
-
-[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jpawlowski&repository=aruba_api&category=integration)
-
-On a Home Assistant version before 2026.11, if this integration still supports it, install [HACS](https://hacs.xyz/) (Home Assistant Community Store) first, add this repository there as a custom repository, download it, and restart Home Assistant.
-
-> [!NOTE]
-> The My Home Assistant redirect will first take you to a landing page. Click the button there to open your Home Assistant instance.
-
-<details>
-<summary><strong>Manual Installation (Advanced)</strong></summary>
-
-If you prefer not to use the Marketplace:
-
-1. Download the `custom_components/aruba_api/` folder from this repository
-2. Copy it to your Home Assistant's `custom_components/` directory
-3. Restart Home Assistant
-
-</details>
-<!-- ha-marketplace:exclude-end -->
-
-### Step 2: Add and Configure the Integration
-
-**Important:** Install the integration first (see Step 1).
-
-#### Option 1: One-Click Setup (Quick)
-
-Click the button below to open the configuration dialog:
-
-[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=aruba_api)
-
-Follow the setup wizard:
-
-1. Enter your username
-2. Enter your password
-3. Click Submit
-
-That's it! The integration will start loading your data.
-
-#### Option 2: Manual Configuration
-
-1. Go to **Settings** → **Devices & Services**
-2. Click **"+ Add Integration"**
-3. Search for "Aruba API"
-4. Follow the same setup steps as Option 1
-
-### Step 3: Adjust Settings (Optional)
-
-After setup, you can adjust options:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find **Aruba API**
-3. Click **Configure** to adjust:
-   - Update interval (how often to refresh data)
-   - Enable debug logging
-
-You can also **Reconfigure** your credentials anytime without removing the integration.
-
-### Step 4: Start Using!
-
-The integration creates several entities for your air purifier:
-
-- **Sensors**: Air quality index, PM2.5 levels, filter life remaining, total runtime
-- **Binary Sensors**: API connection status, filter replacement alert
-- **Switches**: Child lock, LED display control
-- **Select**: Fan speed (Low/Medium/High/Auto)
-- **Number**: Target humidity (30-80%)
-- **Button**: Reset filter timer
-- **Fan**: Air purifier fan control
-
-Find all entities in **Settings** → **Devices & Services** → **Aruba API** → click on the device.
-
-## Available Entities
-
-### Sensors
-
-- **Air Quality Index (AQI)**: Real-time air quality measurement (0-500 scale)
-  - Includes air quality category (Good/Moderate/Unhealthy/etc.)
-  - Health recommendations based on current AQI
-- **PM2.5**: Fine particulate matter concentration in µg/m³
-- **Filter Life Remaining** (Diagnostic): Shows remaining filter life as percentage
-- **Total Runtime** (Diagnostic): Total operating hours of the device
-
-### Binary Sensors
-
-- **API Connection**: Shows whether the connection to the API is active
-  - On: Connected and receiving data
-  - Off: Connection lost or authentication failed
-  - Shows update interval and API endpoint information
-- **Filter Replacement Needed**: Alerts when filter needs replacement
-  - Shows estimated days remaining
-  - Turns on when filter life is low
-
-### Switches
-
-- **Child Lock**: Prevents accidental button presses on the device
-  - Icon changes based on state (locked/unlocked)
-- **LED Display**: Enable/disable the LED display
-  - Disabled by default - enable in entity settings if needed
-
-### Select
-
-- **Fan Speed**: Choose from Low, Medium, High, or Auto
-  - Icon changes dynamically based on selected speed
-  - Auto mode adjusts speed based on air quality
-  - Syncs bidirectionally with the Air Purifier fan entity
-
-### Number
-
-- **Target Humidity**: Set desired humidity level (30-80%)
-  - Adjustable in 5% increments
-  - Displayed as a slider in the UI
-
-### Button
-
-- **Reset Filter Timer**: Reset the filter life to 100%
-  - Press to reset after replacing the filter
-  - Instantly updates the Filter Life Remaining sensor
-
-### Fan
-
-- **Air Purifier**: Control the air purifier fan speed and power
-  - Three speed levels: Low, Medium, High
-  - Syncs bidirectionally with the Fan Speed select entity
-  - Turn on/off functionality
-
-## Custom Services
-
-The integration provides services for advanced automation:
-
-### `aruba_api.example_action`
-
-Perform a custom action (customize this for your needs).
-
-**Example:**
-
-```yaml
-service: aruba_api.example_action
-data:
-  # Add your parameters here
-```
-
-### `aruba_api.reload_data`
-
-Manually refresh data from the API without waiting for the update interval.
-
-**Example:**
-
-```yaml
-service: aruba_api.reload_data
-```
-
-Use these services in automations or scripts for more control.
-
-## Configuration Options
-
-### During Setup
-
-| Name     | Required | Description           |
-| -------- | -------- | --------------------- |
-| Username | Yes      | Your account username |
-| Password | Yes      | Your account password |
-
-### After Setup (Options)
-
-You can change these anytime by clicking **Configure**:
-
-| Name             | Default | Description                |
-| ---------------- | ------- | -------------------------- |
-| Update Interval  | 1 hour  | How often to refresh data  |
-| Enable Debugging | Off     | Enable extra debug logging |
-
-## Troubleshooting
-
-### Authentication Issues
-
-#### Reauthentication
-
-If your credentials expire or change, Home Assistant will automatically prompt you to reauthenticate:
-
-1. Go to **Settings** → **Devices & Services**
-2. Look for **"Action Required"** or **"Configuration Required"** message on the integration
-3. Click **"Reconfigure"** or follow the prompt
-4. Enter your updated credentials
-5. Click Submit
-
-The integration will automatically resume normal operation with the new credentials.
-
-#### Manual Credential Update
-
-You can also update credentials at any time without waiting for an error:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find **Aruba API**
-3. Click the **3 dots menu** → **Reconfigure**
-4. Enter new username/password
-5. Click Submit
-
-#### Connection Status
-
-Monitor your connection status with the **API Connection** binary sensor:
-
-- **On** (Connected): Integration is receiving data normally
-- **Off** (Disconnected): Connection lost or authentication failed
-  - Check the binary sensor attributes for diagnostic information
-  - Verify credentials if authentication failed
-  - Check network connectivity
-
-### Enable Debug Logging
-
-To enable debug logging for this integration, add the following to your `configuration.yaml`:
-
-```yaml
-logger:
-  default: info
-  logs:
-    custom_components.aruba_api: debug
-```
-
-### Common Issues
-
-#### Authentication Errors
-
-If you receive authentication errors:
-
-1. Verify your username and password are correct
-2. Check that your account has the necessary permissions
-3. Wait for the automatic reauthentication prompt, or manually reconfigure
-4. Check the API Connection binary sensor for status
-
-#### Device Not Responding
-
-If your device is not responding:
-
-1. Check the **API Connection** binary sensor - it should be "On"
-2. Check your network connection
-3. Verify the device is powered on
-4. Check the integration diagnostics (Settings → Devices & Services → Aruba API → 3 dots → Download diagnostics)
+1. **Enable the REST API** on the master access point of your Aruba Instant cluster (`allow-rest-api`) — see
+   [Prerequisites](docs/user/GETTING_STARTED.md#prerequisites).
+2. **Install** the integration through the Marketplace or manually — see
+   [Installation](docs/user/GETTING_STARTED.md#installation).
+3. **Add it** under **Settings** → **Devices & services** → **Add integration** → **Aruba API**, with the virtual
+   controller's address and an administrator account.
+4. **Pick the clients to track** under the integration's **Configure** button.
+
+## 📚 Documentation
+
+| Guide                                           | What it covers                                                          |
+| ----------------------------------------------- | ----------------------------------------------------------------------- |
+| [Getting started](docs/user/GETTING_STARTED.md) | Supported devices, prerequisites, installation, setup, options, removal |
+| [Reference](docs/user/CONFIGURATION.md)         | Every entity, how data is updated, known limitations, troubleshooting   |
+| [Examples](docs/user/EXAMPLES.md)               | Presence and outage automations, dashboard cards                        |
+
+## Entities at a glance
+
+| Device               | Entities                                                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Virtual controller   | Connected, Connected clients, Access points, Master access point, Master IP address, one client count per access point |
+| Each access point    | Connected, Master, Connected clients, IP address                                                                       |
+| Each selected client | Device tracker (disabled by default), IP address, Associated access point                                              |
+
+Details: [Reference](docs/user/CONFIGURATION.md#entities).
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -445,7 +211,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 [maintenance-shield]: https://img.shields.io/badge/maintainer-%40apaperclip-blue.svg?style=for-the-badge
 [releases-shield]: https://img.shields.io/github/release/apaperclip/aruba_api.svg?style=for-the-badge
 [releases]: https://github.com/apaperclip/aruba_api/releases
-[user_profile]: https://github.com/jpawlowski
+[user_profile]: https://github.com/apaperclip
 
 <!-- Optional badge definitions - uncomment if needed:
 [buymecoffee]: https://www.buymeacoffee.com/jpawlowski
