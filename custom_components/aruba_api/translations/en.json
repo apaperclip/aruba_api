@@ -2,7 +2,9 @@
   "config": {
     "abort": {
       "already_configured": "Service is already configured",
-      "unique_id_mismatch": "The connection settings belong to a different Aruba Instant cluster."
+      "unique_id_mismatch": "The connection settings belong to a different Aruba Instant cluster.",
+      "reauth_successful": "Re-authentication was successful",
+      "reconfigure_successful": "Reconfiguration was successful"
     },
     "error": {
       "cannot_connect": "Failed to connect",
