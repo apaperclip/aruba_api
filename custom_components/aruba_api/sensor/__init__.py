@@ -13,7 +13,7 @@ from .client import CLIENT_SENSORS, ArubaClientSensor
 from .controller_access_point_clients import ArubaControllerAccessPointClientsSensor
 from .virtual_controller import VIRTUAL_CONTROLLER_SENSORS, ArubaVirtualControllerSensor
 
-PARALLEL_UPDATES = 1
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(

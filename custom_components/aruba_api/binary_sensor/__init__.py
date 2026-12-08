@@ -10,7 +10,7 @@ from .access_point_connectivity import ArubaAccessPointConnectivityBinarySensor
 from .access_point_master import ArubaAccessPointMasterBinarySensor
 from .api_connectivity import ArubaApiConnectivityBinarySensor
 
-PARALLEL_UPDATES = 1
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(

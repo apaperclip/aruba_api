@@ -8,11 +8,12 @@ from aioarubainstant import ArubaInstantError
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 
 from .const import CONF_TRACKED_CLIENTS
 from .coordinator import ArubaDataUpdateCoordinator
 from .data import ArubaConfigEntry
-from .utils.device_registry import remove_untracked_client_devices, update_devices
+from .utils.device_registry import async_remove_departed_access_point, remove_untracked_client_devices, update_devices
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -51,3 +52,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ArubaConfigEntry) -> No
         await entry.runtime_data.client.async_close()
     except ArubaInstantError:
         _LOGGER.debug("Error logging out from the Aruba controller")
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: ArubaConfigEntry, device_entry: dr.DeviceEntry
+) -> bool:
+    """Let the user remove an access point the cluster no longer reports; everything else follows the poll."""
+    return async_remove_departed_access_point(hass, entry, device_entry)

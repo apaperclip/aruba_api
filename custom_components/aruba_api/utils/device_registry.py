@@ -9,10 +9,11 @@ from custom_components.aruba_api.entity_utils.device_info import (
     virtual_controller_device_identifier,
 )
 from homeassistant.components.device_tracker import DOMAIN as DEVICE_TRACKER_DOMAIN
+from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.helpers.device_registry import format_mac
 
 
 @callback
@@ -72,7 +73,7 @@ def update_devices(
 
     access_point_device_ids: dict[str, str] = {}
     for access_point_id, access_point in coordinator.access_points.items():
-        connections = {(dr.CONNECTION_NETWORK_MAC, format_mac(access_point.mac))} if access_point.mac else set()
+        connections = {(dr.CONNECTION_NETWORK_MAC, access_point.mac)} if access_point.mac else set()
         access_point_device = device_registry.async_get_or_create(
             config_entry_id=entry.entry_id,
             connections=connections,
@@ -102,3 +103,31 @@ def update_devices(
             else virtual_controller_device.id
         )
         device_registry.async_update_device(client_device.id, via_device_id=via_device_id)
+
+
+@callback
+def async_remove_departed_access_point(hass: HomeAssistant, entry: ArubaConfigEntry, device: dr.DeviceEntry) -> bool:
+    """Allow removing an access point device the cluster no longer reports, with its controller-side sensor."""
+    if entry.state is not ConfigEntryState.LOADED:
+        return False
+    prefix = f"{entry.entry_id}_ap_"
+    access_point_ids = [
+        identifier.removeprefix(prefix)
+        for domain, identifier in device.identifiers
+        if domain == DOMAIN and identifier.startswith(prefix)
+    ]
+    if not access_point_ids or any(ap_id in entry.runtime_data.access_points for ap_id in access_point_ids):
+        return False
+
+    entity_registry = er.async_get(hass)
+    for entity in er.async_entries_for_device(entity_registry, device.id, include_disabled_entities=True):
+        entity_registry.async_remove(entity.entity_id)
+    for access_point_id in access_point_ids:
+        if entity_id := entity_registry.async_get_entity_id(
+            SENSOR_DOMAIN, DOMAIN, f"{entry.entry_id}_virtual_controller_ap_{access_point_id}_connected_clients"
+        ):
+            entity_registry.async_remove(entity_id)
+    # The platforms remember which access points have entities, and restore them from the registry on setup. With
+    # the entities gone first, the reload — which starts at once — forgets this one, so it is re-created if it returns.
+    hass.config_entries.async_schedule_reload(entry.entry_id)
+    return True
