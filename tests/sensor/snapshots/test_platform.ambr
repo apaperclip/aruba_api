@@ -11,7 +11,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:02')]>,
+    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_serial:CN0000002')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -34,7 +34,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'connected_clients',
-    'unique_id': '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:02_connected_clients',
+    'unique_id': '01JARUBATESTENTRY000000000_ap_serial:CN0000002_connected_clients',
     'unit_of_measurement': None,
   })
 # ---
@@ -62,7 +62,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:02')]>,
+    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_serial:CN0000002')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -85,7 +85,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'ip_address',
-    'unique_id': '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:02_ip_address',
+    'unique_id': '01JARUBATESTENTRY000000000_ap_serial:CN0000002_ip_address',
     'unit_of_measurement': None,
   })
 # ---
@@ -114,7 +114,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:01')]>,
+    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_serial:CN0000001')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -137,7 +137,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'connected_clients',
-    'unique_id': '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:01_connected_clients',
+    'unique_id': '01JARUBATESTENTRY000000000_ap_serial:CN0000001_connected_clients',
     'unit_of_measurement': None,
   })
 # ---
@@ -165,7 +165,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:01')]>,
+    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_serial:CN0000001')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -188,7 +188,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'ip_address',
-    'unique_id': '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:01_ip_address',
+    'unique_id': '01JARUBATESTENTRY000000000_ap_serial:CN0000001_ip_address',
     'unit_of_measurement': None,
   })
 # ---
@@ -346,7 +346,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'access_point_connected_clients',
-    'unique_id': '01JARUBATESTENTRY000000000_virtual_controller_ap_mac:aa:bb:cc:00:00:02_connected_clients',
+    'unique_id': '01JARUBATESTENTRY000000000_virtual_controller_ap_serial:CN0000002_connected_clients',
     'unit_of_measurement': None,
   })
 # ---
@@ -399,7 +399,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'access_point_connected_clients',
-    'unique_id': '01JARUBATESTENTRY000000000_virtual_controller_ap_mac:aa:bb:cc:00:00:01_connected_clients',
+    'unique_id': '01JARUBATESTENTRY000000000_virtual_controller_ap_serial:CN0000001_connected_clients',
     'unit_of_measurement': None,
   })
 # ---

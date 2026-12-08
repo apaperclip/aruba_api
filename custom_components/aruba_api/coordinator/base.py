@@ -18,7 +18,7 @@ from aioarubainstant import (
 )
 
 from custom_components.aruba_api.const import DOMAIN, SCAN_INTERVAL, UNIQUE_ID_GRACE_POLLS
-from custom_components.aruba_api.utils.cluster import access_point_key, cluster_macs, preferred_cluster_mac
+from custom_components.aruba_api.utils.cluster import access_point_key, cluster_serials, preferred_cluster_serial
 from custom_components.aruba_api.utils.ssl import get_ssl_context
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME, CONF_VERIFY_SSL
 from homeassistant.core import HomeAssistant, callback
@@ -145,9 +145,9 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
     def _async_track_cluster_identity(self, snapshot: ArubaInstantSnapshot) -> None:
         """Move the entry's unique ID to a current access point once its own has left the cluster for good."""
         entry = self.config_entry
-        macs = cluster_macs(snapshot)
+        serials = cluster_serials(snapshot)
         issue_id = f"cluster_conflict_{entry.entry_id}"
-        if not macs or entry.unique_id in macs:
+        if not serials or entry.unique_id in serials:
             self._polls_without_identity = 0
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
             return
@@ -160,7 +160,7 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
             (
                 other
                 for other in self.hass.config_entries.async_entries(DOMAIN, include_ignore=False)
-                if other.entry_id != entry.entry_id and other.unique_id in macs
+                if other.entry_id != entry.entry_id and other.unique_id in serials
             ),
             None,
         ):
@@ -176,7 +176,7 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
             )
             return
 
-        new_unique_id = preferred_cluster_mac(snapshot)
+        new_unique_id = preferred_cluster_serial(snapshot)
         _LOGGER.debug("Access point %s left the cluster; identifying it by %s", entry.unique_id, new_unique_id)
         self.hass.config_entries.async_update_entry(entry, unique_id=new_unique_id)
         self._polls_without_identity = 0

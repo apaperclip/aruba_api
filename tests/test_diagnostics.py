@@ -22,8 +22,7 @@ async def test_diagnostics(
     assert {diagnostics["config"][key] for key in (CONF_HOST, CONF_USERNAME, CONF_PASSWORD)} == {REDACTED}
     assert {diagnostics["cluster"][key] for key in ("management_address", "master_ap", "name")} == {REDACTED}
     assert {
-        access_point[key]
-        for access_point in diagnostics["access_points"]
-        for key in ("ip_address", "mac", "name", "serial")
+        access_point[key] for access_point in diagnostics["access_points"] for key in ("ip_address", "name", "serial")
     } == {REDACTED}
+    assert {access_point["mac"] for access_point in diagnostics["access_points"]} <= {REDACTED, None}
     assert diagnostics == snapshot

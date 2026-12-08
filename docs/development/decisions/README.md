@@ -7,10 +7,12 @@ How to write one: the `blueprint-decisions` skill, `references/decision-records.
 
 ## In force
 
-| Record                                                                    | Decision                                         | Rule                                                         |
-| ------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------ |
-| [20261206-rolling-ap-mac-unique-id](20261206-rolling-ap-mac-unique-id.md) | Identify a cluster by a rolling access point MAC | `.agents/instructions/aruba_api.config_flow.instructions.md` |
+| Record                                                                          | Decision                                                  | Rule                                                         |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------ |
+| [20261208-rolling-ap-serial-unique-id](20261208-rolling-ap-serial-unique-id.md) | Identify a cluster and its access points by serial number | `.agents/instructions/aruba_api.config_flow.instructions.md` |
 
 ## History
 
-None yet.
+| Record                                                                    | Decision                                         | Status     | Superseded by                                                                   |
+| ------------------------------------------------------------------------- | ------------------------------------------------ | ---------- | ------------------------------------------------------------------------------- |
+| [20261206-rolling-ap-mac-unique-id](20261206-rolling-ap-mac-unique-id.md) | Identify a cluster by a rolling access point MAC | superseded | [20261208-rolling-ap-serial-unique-id](20261208-rolling-ap-serial-unique-id.md) |

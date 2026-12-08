@@ -12,8 +12,8 @@ from custom_components.aruba_api.const import DOMAIN, SCAN_INTERVAL, UNIQUE_ID_G
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
-LOBBY_MAC = "aa:bb:cc:00:00:01"
-ANNEX_MAC = "aa:bb:cc:00:00:09"
+LOBBY_SERIAL = "CN0000001"
+ANNEX_SERIAL = "CN0000009"
 
 
 async def _poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory, times: int = 1) -> None:
@@ -28,8 +28,8 @@ def lobby_replaced(snapshot_factory: Callable[..., ArubaInstantSnapshot]) -> Aru
     """The cluster after the lobby access point was replaced by the annex, now master."""
     return snapshot_factory(
         access_points=(
-            ArubaAccessPoint(mac="aa:bb:cc:00:00:02", name="hall", ip_address="192.0.2.11"),
-            ArubaAccessPoint(mac=ANNEX_MAC, name="annex", ip_address="192.0.2.12", is_master=True),
+            ArubaAccessPoint(name="hall", ip_address="192.0.2.11", serial="CN0000002"),
+            ArubaAccessPoint(name="annex", ip_address="192.0.2.12*", serial=ANNEX_SERIAL),
         )
     )
 
@@ -45,10 +45,10 @@ async def test_unique_id_moves_after_the_grace_period(
     mock_api.async_get_snapshot.return_value = lobby_replaced
 
     await _poll(hass, freezer, UNIQUE_ID_GRACE_POLLS - 1)
-    assert init_integration.unique_id == LOBBY_MAC
+    assert init_integration.unique_id == LOBBY_SERIAL
 
     await _poll(hass, freezer)
-    assert init_integration.unique_id == ANNEX_MAC
+    assert init_integration.unique_id == ANNEX_SERIAL
 
 
 async def test_returning_access_point_resets_the_count(
@@ -68,7 +68,7 @@ async def test_returning_access_point_resets_the_count(
     mock_api.async_get_snapshot.return_value = lobby_replaced
     await _poll(hass, freezer, UNIQUE_ID_GRACE_POLLS - 1)
 
-    assert init_integration.unique_id == LOBBY_MAC
+    assert init_integration.unique_id == LOBBY_SERIAL
 
 
 async def test_conflict_with_another_entry_raises_a_repair(
@@ -80,14 +80,14 @@ async def test_conflict_with_another_entry_raises_a_repair(
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """The ID never moves onto another entry's; a repair says so and clears once that entry is gone."""
-    other = MockConfigEntry(domain=DOMAIN, title="Annex", unique_id=ANNEX_MAC, data=init_integration.data)
+    other = MockConfigEntry(domain=DOMAIN, title="Annex", unique_id=ANNEX_SERIAL, data=init_integration.data)
     other.add_to_hass(hass)
     issue_id = f"cluster_conflict_{init_integration.entry_id}"
     mock_api.async_get_snapshot.return_value = lobby_replaced
 
     await _poll(hass, freezer, UNIQUE_ID_GRACE_POLLS)
 
-    assert init_integration.unique_id == LOBBY_MAC
+    assert init_integration.unique_id == LOBBY_SERIAL
     issue = issue_registry.async_get_issue(DOMAIN, issue_id)
     assert issue is not None
     assert issue.translation_placeholders == {"title": "Office", "other_title": "Annex"}
@@ -95,7 +95,7 @@ async def test_conflict_with_another_entry_raises_a_repair(
     await hass.config_entries.async_remove(other.entry_id)
     await _poll(hass, freezer)
 
-    assert init_integration.unique_id == ANNEX_MAC
+    assert init_integration.unique_id == ANNEX_SERIAL
     assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
 
 
@@ -110,4 +110,4 @@ async def test_failed_polls_do_not_count(
 
     await _poll(hass, freezer, UNIQUE_ID_GRACE_POLLS + 1)
 
-    assert init_integration.unique_id == LOBBY_MAC
+    assert init_integration.unique_id == LOBBY_SERIAL

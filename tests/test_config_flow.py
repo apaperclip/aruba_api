@@ -24,8 +24,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
 VC_IP = "192.0.2.1"
-LOBBY_MAC = "aa:bb:cc:00:00:01"
-HALL_MAC = "aa:bb:cc:00:00:02"
+LOBBY_SERIAL = "CN0000001"
+HALL_SERIAL = "CN0000002"
 PHONE_MAC = "11:22:33:44:55:01"
 LAPTOP_MAC = "11:22:33:44:55:02"
 
@@ -50,7 +50,7 @@ async def test_user_flow(hass: HomeAssistant, mock_setup_entry: AsyncMock) -> No
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Office"
     assert result["data"] == USER_INPUT
-    assert result["result"].unique_id == LOBBY_MAC
+    assert result["result"].unique_id == LOBBY_SERIAL
     mock_setup_entry.assert_awaited_once()
 
 
@@ -125,8 +125,8 @@ async def test_user_flow_invalid_host_recovers(hass: HomeAssistant, host: str) -
 @pytest.mark.parametrize(
     ("existing_unique_id", "host"),
     [
-        pytest.param(LOBBY_MAC, VC_IP, id="same-master"),
-        pytest.param(HALL_MAC, "aruba.example.com", id="other-member-other-address"),
+        pytest.param(LOBBY_SERIAL, VC_IP, id="same-master"),
+        pytest.param(HALL_SERIAL, "aruba.example.com", id="other-member-other-address"),
     ],
 )
 @pytest.mark.usefixtures("mock_api")
@@ -142,14 +142,14 @@ async def test_user_flow_already_configured(hass: HomeAssistant, existing_unique
 
 
 @pytest.mark.usefixtures("mock_setup_entry")
-async def test_user_flow_without_a_master_uses_the_lowest_mac(
+async def test_user_flow_without_a_master_uses_the_lowest_serial(
     hass: HomeAssistant, mock_api: MagicMock, snapshot_factory: Callable[..., ArubaInstantSnapshot]
 ) -> None:
-    """With no access point marked as master, the lowest MAC identifies the cluster."""
+    """With no access point marked as master, the lowest serial identifies the cluster."""
     mock_api.async_get_snapshot.return_value = snapshot_factory(
         access_points=(
-            ArubaAccessPoint(mac="AA:BB:CC:00:00:09", name="annex", ip_address="192.0.2.12"),
-            ArubaAccessPoint(mac="aa-bb-cc-00-00-03", name="hall", ip_address="192.0.2.11"),
+            ArubaAccessPoint(name="annex", ip_address="192.0.2.12", serial=" CN0000009 "),
+            ArubaAccessPoint(name="hall", ip_address="192.0.2.11", serial="CN0000003"),
         )
     )
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
@@ -157,17 +157,17 @@ async def test_user_flow_without_a_master_uses_the_lowest_mac(
     result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["result"].unique_id == "aa:bb:cc:00:00:03"
+    assert result["result"].unique_id == "CN0000003"
 
 
 @pytest.mark.usefixtures("mock_setup_entry")
-async def test_user_flow_without_access_point_macs_recovers(
+async def test_user_flow_without_access_point_serials_recovers(
     hass: HomeAssistant, mock_api: MagicMock, snapshot_factory: Callable[..., ArubaInstantSnapshot]
 ) -> None:
-    """A cluster that reports no access point MAC cannot be identified, so the flow asks again."""
+    """A cluster that reports no access point serial cannot be identified, so the flow asks again."""
     snapshot = mock_api.async_get_snapshot.return_value
     mock_api.async_get_snapshot.return_value = snapshot_factory(
-        access_points=(ArubaAccessPoint(mac=None, name="lobby", serial="CN0000001"),)
+        access_points=(ArubaAccessPoint(mac="aa:bb:cc:00:00:01", name="lobby", serial=None),)
     )
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
 
@@ -271,8 +271,8 @@ def _other_master(snapshot_factory: Callable[..., ArubaInstantSnapshot]) -> Arub
     """The same cluster after failover: the hall is master, the lobby an ordinary member."""
     return snapshot_factory(
         access_points=(
-            ArubaAccessPoint(mac=LOBBY_MAC, name="lobby", ip_address="192.0.2.10"),
-            ArubaAccessPoint(mac=HALL_MAC, name="hall", ip_address="192.0.2.11", is_master=True),
+            ArubaAccessPoint(name="lobby", ip_address="192.0.2.10", serial=LOBBY_SERIAL),
+            ArubaAccessPoint(name="hall", ip_address="192.0.2.11*", serial=HALL_SERIAL),
         )
     )
 
@@ -280,7 +280,7 @@ def _other_master(snapshot_factory: Callable[..., ArubaInstantSnapshot]) -> Arub
 def _other_cluster(snapshot_factory: Callable[..., ArubaInstantSnapshot]) -> ArubaInstantSnapshot:
     """A cluster that shares no access point with the configured one."""
     return snapshot_factory(
-        access_points=(ArubaAccessPoint(mac="aa:bb:cc:99:99:01", name="warehouse", is_master=True),)
+        access_points=(ArubaAccessPoint(name="warehouse", ip_address="192.0.2.99*", serial="CN0009901"),)
     )
 
 
@@ -300,7 +300,7 @@ async def test_reauth_accepts_the_same_cluster_after_failover(
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
-    assert init_integration.unique_id == LOBBY_MAC
+    assert init_integration.unique_id == LOBBY_SERIAL
 
 
 async def test_reauth_rejects_another_cluster(

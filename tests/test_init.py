@@ -1,12 +1,15 @@
 """Setup, unload, setup failures and the device tree."""
 
+from collections.abc import Callable
 from unittest.mock import MagicMock
 
 from aioarubainstant import (
+    ArubaAccessPoint,
     ArubaInstantAuthenticationError,
     ArubaInstantConnectionError,
     ArubaInstantNotMasterError,
     ArubaInstantRestDisabledError,
+    ArubaInstantSnapshot,
 )
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -16,8 +19,8 @@ from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
-LOBBY_MAC = "aa:bb:cc:00:00:01"
-HALL_MAC = "aa:bb:cc:00:00:02"
+LOBBY_SERIAL = "CN0000001"
+HALL_SERIAL = "CN0000002"
 PHONE_MAC = "11:22:33:44:55:01"
 LAPTOP_MAC = "11:22:33:44:55:02"
 
@@ -85,14 +88,14 @@ async def test_device_tree(
     assert controller.manufacturer == "Aruba"
     assert controller.sw_version == "8.10.0.0"
 
-    lobby = device_registry.async_get_device_by_identifier((DOMAIN, f"{entry_id}_ap_mac:{LOBBY_MAC}"), entry_id)
-    hall = device_registry.async_get_device_by_identifier((DOMAIN, f"{entry_id}_ap_mac:{HALL_MAC}"), entry_id)
+    lobby = device_registry.async_get_device_by_identifier((DOMAIN, f"{entry_id}_ap_serial:{LOBBY_SERIAL}"), entry_id)
+    hall = device_registry.async_get_device_by_identifier((DOMAIN, f"{entry_id}_ap_serial:{HALL_SERIAL}"), entry_id)
     assert lobby is not None
     assert hall is not None
-    assert (lobby.name, lobby.model, lobby.serial_number) == ("lobby", "AP-515", "CN0000001")
+    assert (lobby.name, lobby.model, lobby.serial_number) == ("lobby", "315(indoor)", LOBBY_SERIAL)
     assert lobby.via_device_id == controller.id
     assert hall.via_device_id == controller.id
-    assert lobby.connections == {(dr.CONNECTION_NETWORK_MAC, LOBBY_MAC)}
+    assert lobby.connections == set()
 
 
 @pytest.mark.parametrize("config_entry", [{CONF_TRACKED_CLIENTS: [PHONE_MAC, LAPTOP_MAC]}], indirect=True)
@@ -102,9 +105,33 @@ async def test_selected_clients_sit_under_their_access_point(
 ) -> None:
     """A selected client's device is reached through the access point it is associated with."""
     entry_id = init_integration.entry_id
-    lobby = device_registry.async_get_device_by_identifier((DOMAIN, f"{entry_id}_ap_mac:{LOBBY_MAC}"), entry_id)
+    lobby = device_registry.async_get_device_by_identifier((DOMAIN, f"{entry_id}_ap_serial:{LOBBY_SERIAL}"), entry_id)
     assert lobby is not None
     for mac in (PHONE_MAC, LAPTOP_MAC):
         client = device_registry.async_get_device_by_connection((dr.CONNECTION_NETWORK_MAC, mac), entry_id)
         assert client is not None
         assert client.via_device_id == lobby.id
+
+
+async def test_reported_mac_becomes_a_connection_not_the_key(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_api: MagicMock,
+    snapshot_factory: Callable[..., ArubaInstantSnapshot],
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """A MAC the controller does report links the access point's device; the serial stays its identity."""
+    mock_api.async_get_snapshot.return_value = snapshot_factory(
+        access_points=(
+            ArubaAccessPoint(mac="AA-BB-CC-00-00-01", name="lobby", ip_address="192.0.2.10*", serial=LOBBY_SERIAL),
+        )
+    )
+    config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    lobby = device_registry.async_get_device_by_identifier(
+        (DOMAIN, f"{config_entry.entry_id}_ap_serial:{LOBBY_SERIAL}"), config_entry.entry_id
+    )
+    assert lobby is not None
+    assert lobby.connections == {(dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:00:00:01")}

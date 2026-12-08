@@ -9,7 +9,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:02')]>,
+    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_serial:CN0000002')]>,
     'disabled_by': None,
     'domain': 'binary_sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -32,7 +32,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'connected',
-    'unique_id': '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:02_connected',
+    'unique_id': '01JARUBATESTENTRY000000000_ap_serial:CN0000002_connected',
     'unit_of_measurement': None,
   })
 # ---
@@ -60,7 +60,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:02')]>,
+    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_serial:CN0000002')]>,
     'disabled_by': None,
     'domain': 'binary_sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -83,7 +83,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'is_master',
-    'unique_id': '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:02_is_master',
+    'unique_id': '01JARUBATESTENTRY000000000_ap_serial:CN0000002_is_master',
     'unit_of_measurement': None,
   })
 # ---
@@ -110,7 +110,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:01')]>,
+    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_serial:CN0000001')]>,
     'disabled_by': None,
     'domain': 'binary_sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -133,7 +133,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'connected',
-    'unique_id': '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:01_connected',
+    'unique_id': '01JARUBATESTENTRY000000000_ap_serial:CN0000001_connected',
     'unit_of_measurement': None,
   })
 # ---
@@ -161,7 +161,7 @@
     'config_entry_id': <ANY>,
     'config_subentry_id': None,
     'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:01')]>,
+    'device_id': <DeviceEntry identifiers=[('aruba_api', '01JARUBATESTENTRY000000000_ap_serial:CN0000001')]>,
     'disabled_by': None,
     'domain': 'binary_sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -184,7 +184,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'is_master',
-    'unique_id': '01JARUBATESTENTRY000000000_ap_mac:aa:bb:cc:00:00:01_is_master',
+    'unique_id': '01JARUBATESTENTRY000000000_ap_serial:CN0000001_is_master',
     'unit_of_measurement': None,
   })
 # ---

@@ -6,7 +6,7 @@ from typing import Any
 
 from aioarubainstant import ArubaInstantClient, ArubaInstantError, ArubaInstantSnapshot
 
-from custom_components.aruba_api.utils.cluster import cluster_macs, preferred_cluster_mac, virtual_controller_name
+from custom_components.aruba_api.utils.cluster import cluster_serials, preferred_cluster_serial, virtual_controller_name
 from custom_components.aruba_api.utils.ssl import get_ssl_context
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME, CONF_VERIFY_SSL
 
@@ -21,8 +21,8 @@ def exception_classes(err: BaseException) -> str:
     return " -> ".join(classes)
 
 
-class NoAccessPointMacError(Exception):
-    """The controller reported no access point MAC to identify the cluster by."""
+class NoAccessPointSerialError(Exception):
+    """The controller reported no access point serial number to identify the cluster by."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,7 +31,7 @@ class ArubaConfigFlowResult:
 
     snapshot: ArubaInstantSnapshot
     unique_id: str
-    cluster_macs: frozenset[str]
+    cluster_serials: frozenset[str]
 
     @property
     def title(self) -> str:
@@ -54,6 +54,6 @@ async def async_validate_input(data: dict[str, Any]) -> ArubaConfigFlowResult:
         with suppress(ArubaInstantError):
             await client.async_close()
 
-    if (unique_id := preferred_cluster_mac(snapshot)) is None:
-        raise NoAccessPointMacError
-    return ArubaConfigFlowResult(snapshot, unique_id, frozenset(cluster_macs(snapshot)))
+    if (unique_id := preferred_cluster_serial(snapshot)) is None:
+        raise NoAccessPointSerialError
+    return ArubaConfigFlowResult(snapshot, unique_id, frozenset(cluster_serials(snapshot)))

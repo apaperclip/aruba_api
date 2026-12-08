@@ -14,8 +14,8 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 
 PHONE_MAC = "11:22:33:44:55:01"
-LOBBY = ArubaAccessPoint(mac="aa:bb:cc:00:00:01", name="lobby", ip_address="192.0.2.10", is_master=True)
-HALL = ArubaAccessPoint(mac="aa:bb:cc:00:00:02", name="hall", ip_address="192.0.2.11", connected_clients=0)
+LOBBY = ArubaAccessPoint(name="lobby", ip_address="192.0.2.10*", serial="CN0000001")
+HALL = ArubaAccessPoint(name="hall", ip_address="192.0.2.11", serial="CN0000002", connected_clients=0)
 
 
 async def _poll_with(
@@ -70,13 +70,13 @@ async def test_departed_device_is_unavailable(
     [
         pytest.param((LOBBY, HALL), "lobby", "192.0.2.10", id="flagged-master-wins"),
         pytest.param(
-            (replace(LOBBY, ip_address="192.0.2.10", is_master=False), HALL),
+            (replace(LOBBY, ip_address="192.0.2.10"), HALL),
             "192.0.2.20",
             "192.0.2.20",
             id="summary-ip",
         ),
         pytest.param(
-            (replace(LOBBY, ip_address="192.0.2.10", is_master=False), HALL),
+            (replace(LOBBY, ip_address="192.0.2.10"), HALL),
             "lobby",
             STATE_UNKNOWN,
             id="summary-name-is-not-an-ip",

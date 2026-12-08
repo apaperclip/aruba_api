@@ -1,7 +1,7 @@
 ---
 id: 20261206-rolling-ap-mac-unique-id
-status: accepted
-rule: .agents/instructions/aruba_api.config_flow.instructions.md
+status: superseded
+superseded-by: 20261208-rolling-ap-serial-unique-id
 ---
 
 # Identify a cluster by a rolling access point MAC

@@ -5,13 +5,9 @@ from ipaddress import ip_address
 
 from aioarubainstant import ArubaAccessPoint, ArubaInstantSnapshot
 
-from homeassistant.helpers.device_registry import format_mac
-
 
 def access_point_key(access_point: ArubaAccessPoint) -> str | None:
-    """Return a stable key for an access point."""
-    if access_point.mac and (mac := access_point.mac.strip()):
-        return f"mac:{format_mac(mac)}"
+    """Return the stable key of an access point: its serial number, whether or not a MAC is reported."""
     if access_point.serial and (serial := access_point.serial.strip()):
         return f"serial:{serial}"
     return None
@@ -56,18 +52,18 @@ def virtual_controller_name(snapshot: ArubaInstantSnapshot, fallback: str) -> st
     return snapshot.cluster.name or master_access_point_name or snapshot.cluster.master_ap or fallback
 
 
-def cluster_macs(snapshot: ArubaInstantSnapshot) -> set[str]:
-    """Return the formatted MACs of every access point in the cluster."""
+def cluster_serials(snapshot: ArubaInstantSnapshot) -> set[str]:
+    """Return the serial numbers of every access point in the cluster."""
     return {
-        format_mac(mac)
+        serial
         for access_point in snapshot.access_points
-        if access_point.mac and (mac := access_point.mac.strip())
+        if access_point.serial and (serial := access_point.serial.strip())
     }
 
 
-def preferred_cluster_mac(snapshot: ArubaInstantSnapshot) -> str | None:
-    """Return the MAC that identifies the cluster now: the master's, else the lowest one."""
+def preferred_cluster_serial(snapshot: ArubaInstantSnapshot) -> str | None:
+    """Return the serial that identifies the cluster now: the master's, else the lowest one."""
     master = master_access_point(snapshot)
-    if master is not None and master.mac and (mac := master.mac.strip()):
-        return format_mac(mac)
-    return min(cluster_macs(snapshot), default=None)
+    if master is not None and master.serial and (serial := master.serial.strip()):
+        return serial
+    return min(cluster_serials(snapshot), default=None)

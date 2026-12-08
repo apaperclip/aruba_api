@@ -19,8 +19,8 @@ SETUP_ENTRY = "custom_components.aruba_api.async_setup_entry"
 
 ENTRY_ID = "01JARUBATESTENTRY000000000"
 VC_IP = "192.0.2.1"
-LOBBY_MAC = "aa:bb:cc:00:00:01"
-HALL_MAC = "aa:bb:cc:00:00:02"
+LOBBY_SERIAL = "CN0000001"
+HALL_SERIAL = "CN0000002"
 PHONE_MAC = "11:22:33:44:55:01"
 LAPTOP_MAC = "11:22:33:44:55:02"
 
@@ -40,26 +40,22 @@ def make_snapshot(
 ) -> ArubaInstantSnapshot:
     """Return a two-AP cluster with two clients; override either list per test."""
     if access_points is None:
+        # The shape aioarubainstant parses from real `show aps` output (ArubaOS 8.6): no MAC, no firmware, no master
+        # flag; the master is marked only by "*" after its IP address.
         access_points = (
             ArubaAccessPoint(
-                mac=LOBBY_MAC,
                 name="lobby",
-                ip_address="192.0.2.10",
-                model="AP-515",
-                serial="CN0000001",
-                firmware="8.10.0.0",
+                ip_address="192.0.2.10*",
+                model="315(indoor)",
+                serial=LOBBY_SERIAL,
                 connected_clients=2,
-                is_master=True,
             ),
             ArubaAccessPoint(
-                mac=HALL_MAC,
                 name="hall",
                 ip_address="192.0.2.11",
-                model="AP-515",
-                serial="CN0000002",
-                firmware="8.10.0.0",
+                model="315(indoor)",
+                serial=HALL_SERIAL,
                 connected_clients=0,
-                is_master=False,
             ),
         )
     if clients is None:
@@ -128,7 +124,7 @@ def config_entry(request: pytest.FixtureRequest) -> MockConfigEntry:
         domain=DOMAIN,
         entry_id=ENTRY_ID,
         title="Office",
-        unique_id=LOBBY_MAC,
+        unique_id=LOBBY_SERIAL,
         data=ENTRY_DATA,
         options=getattr(request, "param", {}),
     )

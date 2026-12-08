@@ -16,10 +16,10 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
 ENTRY_ID = "01JARUBATESTENTRY000000000"
-LOBBY = ArubaAccessPoint(mac="aa:bb:cc:00:00:01", name="lobby", ip_address="192.0.2.10", is_master=True)
-HALL = ArubaAccessPoint(mac="aa:bb:cc:00:00:02", name="hall", ip_address="192.0.2.11", connected_clients=1)
+LOBBY = ArubaAccessPoint(name="lobby", ip_address="192.0.2.10*", serial="CN0000001")
+HALL = ArubaAccessPoint(name="hall", ip_address="192.0.2.11", serial="CN0000002", connected_clients=1)
 PHONE_MAC = "11:22:33:44:55:01"
-HALL_ID = (DOMAIN, f"{ENTRY_ID}_ap_mac:aa:bb:cc:00:00:02")
+HALL_ID = (DOMAIN, f"{ENTRY_ID}_ap_serial:CN0000002")
 
 
 async def _poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
@@ -86,7 +86,7 @@ async def test_departed_access_point_can_be_removed(
     assert hass.states.get("sensor.office_hall_connected_clients") is None
     assert entity_registry.async_get("sensor.office_hall_connected_clients") is None
     phone = device_registry.async_get_device_by_connection((dr.CONNECTION_NETWORK_MAC, PHONE_MAC), ENTRY_ID)
-    lobby = device_registry.async_get_device_by_identifier((DOMAIN, f"{ENTRY_ID}_ap_mac:aa:bb:cc:00:00:01"), ENTRY_ID)
+    lobby = device_registry.async_get_device_by_identifier((DOMAIN, f"{ENTRY_ID}_ap_serial:CN0000001"), ENTRY_ID)
     assert phone is not None
     assert lobby is not None
     assert phone.via_device_id == lobby.id
