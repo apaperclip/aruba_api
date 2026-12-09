@@ -3,12 +3,19 @@
 from collections.abc import Callable
 from unittest.mock import MagicMock
 
-from aioarubainstant import ArubaAccessPoint, ArubaInstantSnapshot
+from aioarubainstant import (
+    ArubaAccessPoint,
+    ArubaInstantConnectionError,
+    ArubaInstantError,
+    ArubaInstantParseError,
+    ArubaInstantSnapshot,
+)
 from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.aruba_api.const import DOMAIN, SCAN_INTERVAL, UNIQUE_ID_GRACE_POLLS
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
@@ -113,3 +120,52 @@ async def test_failed_polls_do_not_count(
     await _poll(hass, freezer, UNIQUE_ID_GRACE_POLLS + 1)
 
     assert init_integration.unique_id == LOBBY_SERIAL
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_failed_poll_is_retried_once(
+    hass: HomeAssistant, mock_api: MagicMock, freezer: FrozenDateTimeFactory
+) -> None:
+    """A poll that fails on the connection is retried at once, and the retry's answer is used."""
+    snapshot = mock_api.async_get_snapshot.return_value
+    mock_api.async_get_snapshot.side_effect = [ArubaInstantConnectionError, snapshot]
+
+    await _poll(hass, freezer)
+
+    assert hass.states.get("binary_sensor.office_connected").state == STATE_ON
+    assert mock_api.async_get_snapshot.await_count == 3  # setup, the failed attempt, the retry
+
+
+@pytest.mark.parametrize(
+    "logout_error",
+    [pytest.param(None, id="logout-works"), pytest.param(ArubaInstantError, id="logout-fails")],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_bad_answer_resets_the_session(
+    hass: HomeAssistant,
+    mock_api: MagicMock,
+    freezer: FrozenDateTimeFactory,
+    logout_error: type[Exception] | None,
+) -> None:
+    """An answer the library cannot parse logs out before retrying, and twice in a row fails the poll."""
+    mock_api.async_get_snapshot.side_effect = ArubaInstantParseError
+    mock_api.async_logout.side_effect = logout_error
+
+    await _poll(hass, freezer)
+
+    assert hass.states.get("binary_sensor.office_connected").state == STATE_OFF
+    assert hass.states.get("sensor.office_connected_clients").state == STATE_UNAVAILABLE
+    assert mock_api.async_logout.await_count == 2
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_other_library_error_fails_the_poll(
+    hass: HomeAssistant, mock_api: MagicMock, freezer: FrozenDateTimeFactory
+) -> None:
+    """Any other library error makes the entities unavailable without a retry."""
+    mock_api.async_get_snapshot.side_effect = ArubaInstantError
+
+    await _poll(hass, freezer)
+
+    assert hass.states.get("sensor.office_connected_clients").state == STATE_UNAVAILABLE
+    assert mock_api.async_get_snapshot.await_count == 2  # setup, this poll

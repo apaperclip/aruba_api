@@ -123,6 +123,27 @@ async def test_user_flow_invalid_host_recovers(hass: HomeAssistant, host: str) -
 
 
 @pytest.mark.parametrize(
+    "changes",
+    [
+        pytest.param({CONF_HOST: "https://192.0.2.1:99999"}, id="url-port-out-of-range"),
+        pytest.param({CONF_HOST: "https://192.0.2.1:https"}, id="url-port-not-a-number"),
+        pytest.param({CONF_PORT: 4343.5}, id="fractional-port"),
+    ],
+)
+@pytest.mark.usefixtures("mock_api", "mock_setup_entry")
+async def test_user_flow_invalid_port_recovers(hass: HomeAssistant, changes: dict[str, object]) -> None:
+    """A port that is not a whole number from 1 to 65535 is refused before connecting."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {**USER_INPUT, **changes})
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_host"}
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+@pytest.mark.parametrize(
     ("existing_unique_id", "host"),
     [
         pytest.param(LOBBY_SERIAL, VC_IP, id="same-master"),

@@ -98,3 +98,28 @@ async def test_master_ip_address(
     await _poll_with(hass, mock_api, freezer, replace(snapshot, cluster=replace(snapshot.cluster, master_ap=master_ap)))
 
     assert hass.states.get("sensor.office_master_ip_address").state == expected
+
+
+@pytest.mark.usefixtures("entity_registry_enabled_by_default", "init_integration")
+async def test_access_point_without_ip_or_serial(
+    hass: HomeAssistant,
+    mock_api: MagicMock,
+    freezer: FrozenDateTimeFactory,
+    snapshot_factory: Callable[..., ArubaInstantSnapshot],
+) -> None:
+    """An access point without an IP shows unknown; one without a serial cannot be identified and is left out."""
+    await _poll_with(
+        hass,
+        mock_api,
+        freezer,
+        snapshot_factory(
+            access_points=(
+                LOBBY,
+                replace(HALL, ip_address=None),
+                ArubaAccessPoint(name="nameless", ip_address="192.0.2.12"),
+            )
+        ),
+    )
+
+    assert hass.states.get("sensor.hall_ip_address").state == STATE_UNKNOWN
+    assert not [state for state in hass.states.async_all() if "nameless" in state.entity_id]
