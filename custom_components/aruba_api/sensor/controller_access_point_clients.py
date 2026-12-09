@@ -7,8 +7,13 @@ from aioarubainstant import ArubaAccessPoint
 from custom_components.aruba_api.coordinator import ArubaDataUpdateCoordinator
 from custom_components.aruba_api.data import ArubaConfigEntry
 from custom_components.aruba_api.entity import ArubaAccessPointEntity
-from custom_components.aruba_api.entity_utils.device_info import virtual_controller_device_identifier
+from custom_components.aruba_api.entity_utils.device_info import (
+    access_point_device_identifier,
+    virtual_controller_device_identifier,
+)
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.typing import StateType
 
@@ -29,7 +34,9 @@ class ArubaControllerAccessPointClientsSensor(ArubaAccessPointEntity, SensorEnti
         super().__init__(coordinator, entry, access_point_id)
         self._attr_device_info = DeviceInfo(identifiers={virtual_controller_device_identifier(entry.entry_id)})
         self._attr_translation_placeholders = {
-            "access_point": _access_point_name(access_point_id, coordinator.access_points.get(access_point_id))
+            "access_point": _access_point_name(
+                coordinator.hass, entry, access_point_id, coordinator.access_points.get(access_point_id)
+            )
         }
         self._attr_unique_id = f"{entry.entry_id}_virtual_controller_ap_{access_point_id}_connected_clients"
 
@@ -48,10 +55,17 @@ class ArubaControllerAccessPointClientsSensor(ArubaAccessPointEntity, SensorEnti
         return access_point.connected_clients
 
 
-def _access_point_name(access_point_id: str, access_point: ArubaAccessPoint | None) -> str:
-    """Return the best available access point name."""
-    if access_point is None:
-        if ":" in access_point_id:
-            return access_point_id.split(":", 1)[1]
-        return access_point_id
-    return access_point.name or access_point.mac or access_point.serial or access_point.ip_address or access_point_id
+def _access_point_name(
+    hass: HomeAssistant, entry: ArubaConfigEntry, access_point_id: str, access_point: ArubaAccessPoint | None
+) -> str:
+    """Return the access point's name: from the poll, else the name its device last had, else its key."""
+    if access_point is not None:
+        return (
+            access_point.name or access_point.mac or access_point.serial or access_point.ip_address or access_point_id
+        )
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        access_point_device_identifier(entry.entry_id, access_point_id), entry.entry_id
+    )
+    if device is not None and device.name:
+        return device.name
+    return access_point_id.split(":", 1)[-1]
