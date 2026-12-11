@@ -22,7 +22,7 @@ from aioarubainstant import (
 from custom_components.aruba_api.const import (
     CLUSTER_CONFLICT_URL,
     DOMAIN,
-    RETRY_DELAY_SECONDS,
+    RETRY_DELAYS_SECONDS,
     SCAN_INTERVAL,
     UNIQUE_ID_GRACE_POLLS,
 )
@@ -40,6 +40,16 @@ if TYPE_CHECKING:
     from custom_components.aruba_api.data import ArubaConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
+
+# Errors a moment later may not repeat: a lost connection, a rejected session, a master failover, a bad answer.
+TRANSIENT_ERRORS = (
+    ArubaInstantCommandError,
+    ArubaInstantConnectionError,
+    ArubaInstantNotMasterError,
+    ArubaInstantParseError,
+    ArubaInstantSessionError,
+)
+SESSION_RESET_ERRORS = (ArubaInstantCommandError, ArubaInstantParseError, ArubaInstantSessionError)
 
 
 class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
@@ -118,10 +128,7 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
                 err,
                 exc_info=True,
             )
-            try:
-                await self.client.async_logout()
-            except ArubaInstantError:
-                _LOGGER.debug("Error resetting the Aruba controller session")
+            await self._async_reset_session()
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="invalid_response",
@@ -198,24 +205,26 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
         ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
     async def _async_get_snapshot(self) -> ArubaInstantSnapshot:
-        """Fetch a snapshot, retrying once after a transient failure."""
-        try:
-            return await self.client.async_get_snapshot()
-        except (
-            ArubaInstantCommandError,
-            ArubaInstantConnectionError,
-            ArubaInstantParseError,
-            ArubaInstantSessionError,
-        ) as err:
-            _LOGGER.debug("Aruba update failed, retrying: %s: %s", type(err).__name__, err)
-            if isinstance(err, (ArubaInstantCommandError, ArubaInstantParseError, ArubaInstantSessionError)):
-                try:
-                    await self.client.async_logout()
-                except ArubaInstantError:
-                    _LOGGER.debug("Error resetting the Aruba controller session")
-            await sleep(RETRY_DELAY_SECONDS)
+        """Fetch a snapshot, retrying transient failures after each of RETRY_DELAYS_SECONDS."""
+        for delay in RETRY_DELAYS_SECONDS:
             try:
                 return await self.client.async_get_snapshot()
-            except ArubaInstantError as retry_err:
-                _LOGGER.debug("Aruba retry failed too: %s: %s", type(retry_err).__name__, retry_err)
-                raise
+            except TRANSIENT_ERRORS as err:
+                _LOGGER.debug("Aruba update failed, retrying in %ss: %s: %s", delay, type(err).__name__, err)
+                if isinstance(err, SESSION_RESET_ERRORS):
+                    await self._async_reset_session()
+            await sleep(delay)
+        try:
+            return await self.client.async_get_snapshot()
+        except ArubaInstantError as err:
+            _LOGGER.debug(
+                "Aruba update gave up after %d attempts: %s: %s", len(RETRY_DELAYS_SECONDS) + 1, type(err).__name__, err
+            )
+            raise
+
+    async def _async_reset_session(self) -> None:
+        """Log out, so the next attempt starts with a fresh session."""
+        try:
+            await self.client.async_logout()
+        except ArubaInstantError:
+            _LOGGER.debug("Error resetting the Aruba controller session")

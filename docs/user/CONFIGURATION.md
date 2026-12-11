@@ -42,18 +42,22 @@ enable the ones you need on the client's device page.
 
 ### Unavailable or unknown
 
-- **Unavailable**: the last poll failed, or the access point or client is not in it any more.
+- **Unavailable**: the last poll failed all three attempts, or the access point or client is not in it any more.
 - **Unknown**: the poll succeeded, but the controller did not report that value this time.
 
 ## Data updates
 
 The integration polls the virtual controller every 30 seconds. Each poll runs `show aps`, `show client debug`,
-`show summary` and `show version` over the REST API in one session. A poll that fails on the connection or on the
-controller's answer is retried once right away, with a fresh session after a bad answer. The integration only reads — it
-never changes the cluster's configuration.
+`show summary` and `show version` over the REST API in one session, which it keeps between polls. The integration only
+reads — it never changes the cluster's configuration.
 
-When the controller cannot be reached, the entities become unavailable and Home Assistant logs it once, then once more
-when it recovers. When it rejects the credentials, Home Assistant asks you to reauthenticate.
+A poll that fails for a reason that can be gone a moment later — the connection, a rejected session, a master failover,
+an answer the integration cannot read — is tried again after 5 seconds, and once more after another 15 seconds, with a
+fresh session where the session may be at fault. Short outages, such as an access point renewing its address, are
+covered that way without anything changing in Home Assistant.
+
+Only a poll that fails all three attempts makes the entities unavailable; Home Assistant logs it once, then once more
+when it recovers. When the controller rejects the credentials, Home Assistant asks you to reauthenticate straight away.
 
 ## Known limitations
 

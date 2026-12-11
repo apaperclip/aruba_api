@@ -6,10 +6,13 @@ from unittest.mock import AsyncMock, MagicMock
 
 from aioarubainstant import (
     ArubaAccessPoint,
+    ArubaInstantAuthenticationError,
     ArubaInstantCommandError,
     ArubaInstantConnectionError,
     ArubaInstantError,
+    ArubaInstantNotMasterError,
     ArubaInstantParseError,
+    ArubaInstantRestDisabledError,
     ArubaInstantSessionError,
     ArubaInstantSnapshot,
 )
@@ -17,7 +20,7 @@ from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.aruba_api.const import DOMAIN, RETRY_DELAY_SECONDS, SCAN_INTERVAL, UNIQUE_ID_GRACE_POLLS
+from custom_components.aruba_api.const import DOMAIN, RETRY_DELAYS_SECONDS, SCAN_INTERVAL, UNIQUE_ID_GRACE_POLLS
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
@@ -151,7 +154,7 @@ async def test_bad_answer_resets_the_session(
     freezer: FrozenDateTimeFactory,
     logout_error: type[Exception] | None,
 ) -> None:
-    """An answer the library cannot parse logs out before retrying, and twice in a row fails the poll."""
+    """An answer the library cannot parse logs out before each retry, and three in a row fail the poll."""
     mock_api.async_get_snapshot.side_effect = ArubaInstantParseError
     mock_api.async_logout.side_effect = logout_error
 
@@ -159,7 +162,7 @@ async def test_bad_answer_resets_the_session(
 
     assert hass.states.get("binary_sensor.office_connected").state == STATE_OFF
     assert hass.states.get("sensor.office_connected_clients").state == STATE_UNAVAILABLE
-    assert mock_api.async_logout.await_count == 2
+    assert mock_api.async_logout.await_count == 3
 
 
 @pytest.mark.usefixtures("init_integration")
@@ -179,30 +182,48 @@ async def test_other_library_error_fails_the_poll(
 async def test_failures_log_the_controller_message(
     hass: HomeAssistant, mock_api: MagicMock, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Both attempts log what the controller said, so a rejected session can be told from a slow controller."""
+    """Every attempt logs what the controller said, so a rejected session can be told from a slow controller."""
     mock_api.async_get_snapshot.side_effect = [
         ArubaInstantCommandError("Invalid session id"),
         ArubaInstantConnectionError("Could not communicate with 192.0.2.1"),
+        ArubaInstantConnectionError("Timed out communicating with 192.0.2.1"),
     ]
 
     with caplog.at_level(logging.DEBUG, logger="custom_components.aruba_api"):
         await _poll(hass, freezer)
 
-    assert "retrying: ArubaInstantCommandError: Invalid session id" in caplog.text
-    assert "retry failed too: ArubaInstantConnectionError: Could not communicate with 192.0.2.1" in caplog.text
+    assert "retrying in 5s: ArubaInstantCommandError: Invalid session id" in caplog.text
+    assert "retrying in 15s: ArubaInstantConnectionError: Could not communicate with 192.0.2.1" in caplog.text
+    assert (
+        "gave up after 3 attempts: ArubaInstantConnectionError: Timed out communicating with 192.0.2.1" in caplog.text
+    )
 
 
+@pytest.mark.parametrize(
+    ("failures", "expected_calls", "state"),
+    [
+        pytest.param(1, ["fetch", "wait 5", "fetch"], STATE_ON, id="second-attempt-works"),
+        pytest.param(2, ["fetch", "wait 5", "fetch", "wait 15", "fetch"], STATE_ON, id="third-attempt-works"),
+        pytest.param(3, ["fetch", "wait 5", "fetch", "wait 15", "fetch"], STATE_OFF, id="all-attempts-fail"),
+    ],
+)
 @pytest.mark.usefixtures("init_integration")
-async def test_retry_waits_first(
-    hass: HomeAssistant, mock_api: MagicMock, freezer: FrozenDateTimeFactory, retry_sleep: AsyncMock
+async def test_poll_tries_three_times(
+    hass: HomeAssistant,
+    mock_api: MagicMock,
+    freezer: FrozenDateTimeFactory,
+    retry_sleep: AsyncMock,
+    failures: int,
+    expected_calls: list[str],
+    state: str,
 ) -> None:
-    """The retry waits a few seconds, so a controller that is briefly slow has recovered by then."""
+    """A poll waits 5 s, then 15 s, and only fails, making the entities unavailable, after the third attempt."""
     snapshot = mock_api.async_get_snapshot.return_value
     calls: list[str] = []
 
     async def fetch() -> ArubaInstantSnapshot:
         calls.append("fetch")
-        if calls.count("fetch") == 1:
+        if calls.count("fetch") <= failures:
             raise ArubaInstantConnectionError
         return snapshot
 
@@ -214,8 +235,30 @@ async def test_retry_waits_first(
 
     await _poll(hass, freezer)
 
-    assert calls == ["fetch", f"wait {RETRY_DELAY_SECONDS}", "fetch"]
-    assert hass.states.get("binary_sensor.office_connected").state == STATE_ON
+    assert calls == expected_calls
+    assert hass.states.get("binary_sensor.office_connected").state == state
+    assert (hass.states.get("sensor.office_connected_clients").state == STATE_UNAVAILABLE) is (state == STATE_OFF)
+    assert RETRY_DELAYS_SECONDS == (5, 15)
+
+
+@pytest.mark.parametrize(
+    ("error", "attempts"),
+    [
+        pytest.param(ArubaInstantNotMasterError, 3, id="master-failover-is-retried"),
+        pytest.param(ArubaInstantAuthenticationError, 1, id="wrong-password-is-not"),
+        pytest.param(ArubaInstantRestDisabledError, 1, id="rest-disabled-is-not"),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_which_errors_are_retried(
+    hass: HomeAssistant, mock_api: MagicMock, freezer: FrozenDateTimeFactory, error: type[Exception], attempts: int
+) -> None:
+    """Only errors that can be gone a moment later get another attempt."""
+    mock_api.async_get_snapshot.side_effect = error
+
+    await _poll(hass, freezer)
+
+    assert mock_api.async_get_snapshot.await_count == 1 + attempts  # setup, then this poll
 
 
 async def test_session_error_is_not_an_authentication_failure(
