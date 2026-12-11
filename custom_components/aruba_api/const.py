@@ -9,6 +9,9 @@ DEFAULT_VERIFY_SSL = True
 CONF_TRACKED_CLIENTS = "tracked_clients"
 MANUFACTURER = "Aruba"
 SCAN_INTERVAL = timedelta(seconds=30)
+# Seconds before retrying a failed poll; the controller is briefly slow once an hour, and an immediate retry hits the
+# same window.
+RETRY_DELAY_SECONDS = 5
 # Consecutive successful polls without the access point that identifies the entry before the unique ID moves.
 UNIQUE_ID_GRACE_POLLS = 10
 CLUSTER_CONFLICT_URL = (

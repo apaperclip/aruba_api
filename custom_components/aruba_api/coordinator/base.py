@@ -1,5 +1,6 @@
 """Data update coordinator for Aruba Instant."""
 
+from asyncio import sleep
 import logging
 from typing import TYPE_CHECKING, override
 
@@ -17,7 +18,13 @@ from aioarubainstant import (
     ArubaInstantSnapshot,
 )
 
-from custom_components.aruba_api.const import CLUSTER_CONFLICT_URL, DOMAIN, SCAN_INTERVAL, UNIQUE_ID_GRACE_POLLS
+from custom_components.aruba_api.const import (
+    CLUSTER_CONFLICT_URL,
+    DOMAIN,
+    RETRY_DELAY_SECONDS,
+    SCAN_INTERVAL,
+    UNIQUE_ID_GRACE_POLLS,
+)
 from custom_components.aruba_api.utils.cluster import access_point_key, cluster_serials, preferred_cluster_serial
 from custom_components.aruba_api.utils.ssl import get_ssl_context
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME, CONF_VERIFY_SSL
@@ -198,6 +205,7 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
                     await self.client.async_logout()
                 except ArubaInstantError:
                     _LOGGER.debug("Error resetting the Aruba controller session")
+            await sleep(RETRY_DELAY_SECONDS)
             try:
                 return await self.client.async_get_snapshot()
             except ArubaInstantError as retry_err:

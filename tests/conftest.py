@@ -92,6 +92,13 @@ def fail_on_deprecation_report(caplog: pytest.LogCaptureFixture) -> Generator[No
     assert not reports, "\n".join(reports)
 
 
+@pytest.fixture(autouse=True)
+def retry_sleep() -> Generator[AsyncMock]:
+    """Skip the coordinator's wait before a retry; tests that care assert on it."""
+    with patch("custom_components.aruba_api.coordinator.base.sleep", new_callable=AsyncMock) as sleep:
+        yield sleep
+
+
 @pytest.fixture
 def mock_api() -> Generator[MagicMock]:
     """Replace the library client at each place the integration imports it; returns the client instance."""

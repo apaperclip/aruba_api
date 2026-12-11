@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 import logging
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 from aioarubainstant import (
     ArubaAccessPoint,
@@ -16,7 +16,7 @@ from freezegun.api import FrozenDateTimeFactory
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.aruba_api.const import DOMAIN, SCAN_INTERVAL, UNIQUE_ID_GRACE_POLLS
+from custom_components.aruba_api.const import DOMAIN, RETRY_DELAY_SECONDS, SCAN_INTERVAL, UNIQUE_ID_GRACE_POLLS
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
@@ -188,3 +188,29 @@ async def test_failures_log_the_controller_message(
 
     assert "retrying: ArubaInstantCommandError: Invalid session id" in caplog.text
     assert "retry failed too: ArubaInstantConnectionError: Could not communicate with 192.0.2.1" in caplog.text
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_retry_waits_first(
+    hass: HomeAssistant, mock_api: MagicMock, freezer: FrozenDateTimeFactory, retry_sleep: AsyncMock
+) -> None:
+    """The retry waits a few seconds, so a controller that is briefly slow has recovered by then."""
+    snapshot = mock_api.async_get_snapshot.return_value
+    calls: list[str] = []
+
+    async def fetch() -> ArubaInstantSnapshot:
+        calls.append("fetch")
+        if calls.count("fetch") == 1:
+            raise ArubaInstantConnectionError
+        return snapshot
+
+    async def wait(seconds: float) -> None:
+        calls.append(f"wait {seconds}")
+
+    mock_api.async_get_snapshot.side_effect = fetch
+    retry_sleep.side_effect = wait
+
+    await _poll(hass, freezer)
+
+    assert calls == ["fetch", f"wait {RETRY_DELAY_SECONDS}", "fetch"]
+    assert hass.states.get("binary_sensor.office_connected").state == STATE_ON
