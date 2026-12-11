@@ -1,10 +1,12 @@
 """The entry's unique ID follows the cluster when its access point leaves for good."""
 
 from collections.abc import Callable
+import logging
 from unittest.mock import MagicMock
 
 from aioarubainstant import (
     ArubaAccessPoint,
+    ArubaInstantCommandError,
     ArubaInstantConnectionError,
     ArubaInstantError,
     ArubaInstantParseError,
@@ -169,3 +171,20 @@ async def test_other_library_error_fails_the_poll(
 
     assert hass.states.get("sensor.office_connected_clients").state == STATE_UNAVAILABLE
     assert mock_api.async_get_snapshot.await_count == 2  # setup, this poll
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_failures_log_the_controller_message(
+    hass: HomeAssistant, mock_api: MagicMock, freezer: FrozenDateTimeFactory, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Both attempts log what the controller said, so a rejected session can be told from a slow controller."""
+    mock_api.async_get_snapshot.side_effect = [
+        ArubaInstantCommandError("Invalid session id"),
+        ArubaInstantConnectionError("Could not communicate with 192.0.2.1"),
+    ]
+
+    with caplog.at_level(logging.DEBUG, logger="custom_components.aruba_api"):
+        await _poll(hass, freezer)
+
+    assert "retrying: ArubaInstantCommandError: Invalid session id" in caplog.text
+    assert "retry failed too: ArubaInstantConnectionError: Could not communicate with 192.0.2.1" in caplog.text

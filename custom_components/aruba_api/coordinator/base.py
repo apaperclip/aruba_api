@@ -192,10 +192,14 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
             ArubaInstantConnectionError,
             ArubaInstantParseError,
         ) as err:
-            _LOGGER.debug("Aruba update failed, retrying: %s", type(err).__name__)
+            _LOGGER.debug("Aruba update failed, retrying: %s: %s", type(err).__name__, err)
             if isinstance(err, (ArubaInstantCommandError, ArubaInstantParseError)):
                 try:
                     await self.client.async_logout()
                 except ArubaInstantError:
                     _LOGGER.debug("Error resetting the Aruba controller session")
-            return await self.client.async_get_snapshot()
+            try:
+                return await self.client.async_get_snapshot()
+            except ArubaInstantError as retry_err:
+                _LOGGER.debug("Aruba retry failed too: %s: %s", type(retry_err).__name__, retry_err)
+                raise
