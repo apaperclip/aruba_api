@@ -12,6 +12,7 @@ from aioarubainstant import (
     ArubaInstantNotMasterError,
     ArubaInstantParseError,
     ArubaInstantRestDisabledError,
+    ArubaInstantSessionError,
 )
 
 from custom_components.aruba_api.const import DOMAIN
@@ -51,6 +52,8 @@ class ArubaConfigFlow(ConfigFlow, domain=DOMAIN):
             return await async_validate_input(data)
         except ValueError:
             errors["base"] = "invalid_host"
+        except ArubaInstantSessionError:
+            errors["base"] = "cannot_connect"
         except ArubaInstantAuthenticationError:
             errors["base"] = "invalid_auth"
         except ArubaInstantConnectionError as err:

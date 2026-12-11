@@ -10,6 +10,7 @@ from aioarubainstant import (
     ArubaInstantConnectionError,
     ArubaInstantError,
     ArubaInstantParseError,
+    ArubaInstantSessionError,
     ArubaInstantSnapshot,
 )
 from freezegun.api import FrozenDateTimeFactory
@@ -17,6 +18,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.aruba_api.const import DOMAIN, RETRY_DELAY_SECONDS, SCAN_INTERVAL, UNIQUE_ID_GRACE_POLLS
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
@@ -214,3 +216,17 @@ async def test_retry_waits_first(
 
     assert calls == ["fetch", f"wait {RETRY_DELAY_SECONDS}", "fetch"]
     assert hass.states.get("binary_sensor.office_connected").state == STATE_ON
+
+
+async def test_session_error_is_not_an_authentication_failure(
+    hass: HomeAssistant, init_integration: MockConfigEntry, mock_api: MagicMock, freezer: FrozenDateTimeFactory
+) -> None:
+    """A session the controller keeps rejecting is retried and fails the poll; it never asks for new credentials."""
+    mock_api.async_get_snapshot.side_effect = ArubaInstantSessionError("Invalid session id")
+
+    await _poll(hass, freezer)
+
+    assert hass.states.get("sensor.office_connected_clients").state == STATE_UNAVAILABLE
+    assert init_integration.state is ConfigEntryState.LOADED
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert mock_api.async_get_snapshot.await_count > 2  # setup, then the first attempt and at least one retry

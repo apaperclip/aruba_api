@@ -15,6 +15,7 @@ from aioarubainstant import (
     ArubaInstantNotMasterError,
     ArubaInstantParseError,
     ArubaInstantRestDisabledError,
+    ArubaInstantSessionError,
     ArubaInstantSnapshot,
 )
 
@@ -85,6 +86,12 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
         """Fetch one complete snapshot from the controller."""
         try:
             snapshot = await self._async_get_snapshot()
+        except ArubaInstantSessionError as err:
+            # A subclass of the authentication error in aioarubainstant, but the credentials were accepted.
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="connection_error",
+            ) from err
         except ArubaInstantAuthenticationError as err:
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN,
@@ -198,9 +205,10 @@ class ArubaDataUpdateCoordinator(DataUpdateCoordinator[ArubaInstantSnapshot]):
             ArubaInstantCommandError,
             ArubaInstantConnectionError,
             ArubaInstantParseError,
+            ArubaInstantSessionError,
         ) as err:
             _LOGGER.debug("Aruba update failed, retrying: %s: %s", type(err).__name__, err)
-            if isinstance(err, (ArubaInstantCommandError, ArubaInstantParseError)):
+            if isinstance(err, (ArubaInstantCommandError, ArubaInstantParseError, ArubaInstantSessionError)):
                 try:
                     await self.client.async_logout()
                 except ArubaInstantError:

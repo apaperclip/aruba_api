@@ -12,6 +12,7 @@ from aioarubainstant import (
     ArubaInstantNotMasterError,
     ArubaInstantParseError,
     ArubaInstantRestDisabledError,
+    ArubaInstantSessionError,
     ArubaInstantSnapshot,
 )
 import pytest
@@ -78,6 +79,7 @@ async def test_user_flow_takes_the_port_from_a_url(hass: HomeAssistant) -> None:
         pytest.param(ArubaInstantCommandError, "invalid_response", id="command-error"),
         pytest.param(ArubaInstantParseError, "invalid_response", id="parse-error"),
         pytest.param(ArubaInstantError, "cannot_connect", id="other-library-error"),
+        pytest.param(ArubaInstantSessionError, "cannot_connect", id="session-rejected"),
         pytest.param(RuntimeError, "unknown", id="unexpected"),
     ],
 )
