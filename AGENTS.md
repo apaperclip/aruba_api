@@ -81,9 +81,8 @@ agent that implements it. If yours does not, read the `SKILL.md` before starting
 | any Python, YAML, JSON or Markdown file                | —                                                                                                                                                                         | `blueprint.python`, `.yaml`, `.json`, `.markdown`                                                    |
 | commenting any file, in any syntax                     | —                                                                                                                                                                         | `blueprint.comments`                                                                                 |
 
-One one-time skill exists for a fresh repository and removes itself as its final step:
-[`blueprint-scaffold`](.agents/skills/blueprint-scaffold/SKILL.md) (turn the template into an integration for one real
-device). `blueprint-import` already ran here and was retired.
+The blueprint's two one-time skills, `blueprint-scaffold` and `blueprint-import`, are retired here: the integration was
+imported, and `.templatesyncignore` keeps the template sync from restoring them.
 
 Skills are validated by `script/skills-check` (part of `script/lint-check`, so CI enforces it).
 
