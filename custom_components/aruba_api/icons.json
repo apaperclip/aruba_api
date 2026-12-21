@@ -1,0 +1,30 @@
+{
+  "entity": {
+    "sensor": {
+      "access_points": {
+        "default": "mdi:access-point-network"
+      },
+      "client_associated_ap": {
+        "default": "mdi:access-point-network"
+      },
+      "client_ip_address": {
+        "default": "mdi:ip-network"
+      },
+      "connected_clients": {
+        "default": "mdi:account-multiple"
+      },
+      "ip_address": {
+        "default": "mdi:ip-network"
+      },
+      "master_access_point": {
+        "default": "mdi:access-point-network"
+      },
+      "master_access_point_name": {
+        "default": "mdi:access-point-network"
+      },
+      "access_point_connected_clients": {
+        "default": "mdi:account-multiple"
+      }
+    }
+  }
+}

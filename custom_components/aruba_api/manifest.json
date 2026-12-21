@@ -1,0 +1,19 @@
+{
+  "domain": "aruba_api",
+  "name": "Aruba API",
+  "after_dependencies": ["diagnostics"],
+  "categories": [
+    "computers_network.routers_network",
+    "presence_location.network_presence"
+  ],
+  "codeowners": ["@apaperclip"],
+  "config_flow": true,
+  "connectivity": ["network"],
+  "documentation": "https://github.com/apaperclip/aruba_api",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/apaperclip/aruba_api/issues",
+  "loggers": ["aioarubainstant"],
+  "requirements": ["aioarubainstant==0.1.4"],
+  "version": "0.1.0"
+}

@@ -1,159 +1,122 @@
 # Examples
 
-This page provides ready-to-use examples for automations, dashboards, and blueprints
-with the Integration Blueprint custom integration.
+Automations and dashboard cards built on Aruba API. The entity IDs assume a cluster named **Office**, an access point
+named **lobby** and a tracked client named **phone** — replace them with yours, which you find on each device page.
 
-Replace entity IDs like `sensor.device_name_*` with your actual entity IDs after
-setting up the integration.
+Client device trackers start disabled; enable the phone's tracker on its device page first.
 
 ## Automations
 
-### Notify when a sensor exceeds a threshold
+### Notify when a phone leaves home
+
+Presence from Wi-Fi: the phone counts as away once it has been off the cluster for ten minutes, which rides out short
+drops when it sleeps.
 
 ```yaml
-automation:
-  - alias: "Alert when sensor is high"
-    trigger:
-      - trigger: numeric_state
-        entity_id: sensor.device_name_air_quality
-        above: 100
-    action:
-      - action: notify.notify
-        data:
-          title: "Air quality alert"
-          message: "Sensor value exceeded 100!"
-```
-
-### Turn on a switch when connectivity is lost
-
-```yaml
-automation:
-  - alias: "React to connectivity loss"
-    trigger:
-      - trigger: state
-        entity_id: binary_sensor.device_name_connectivity
-        to: "off"
-        for:
-          minutes: 5
-    action:
-      - action: switch.turn_off
-        target:
-          entity_id: switch.device_name_switch
-```
-
-### Call a service action on schedule
-
-```yaml
-automation:
-  - alias: "Refresh the data every morning"
-    trigger:
-      - trigger: time
-        at: "03:00:00"
-    action:
-      - action: ha_integration_domain.refresh_data
-        data:
-          config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
-```
-
-### Use a blueprint for threshold alerts
-
-Save this as a blueprint file and import it in Home Assistant:
-
-```yaml
-blueprint:
-  name: Integration Blueprint — Threshold Alert
-  description: Send a notification when a sensor exceeds a configurable threshold.
-  domain: automation
-  input:
-    sensor_entity:
-      name: Sensor
-      selector:
-        entity:
-          domain: sensor
-          integration: ha_integration_domain
-    threshold:
-      name: Threshold value
-      selector:
-        number:
-          min: 0
-          max: 1000
-    notify_target:
-      name: Notification service
-      default: notify.notify
-      selector:
-        text:
-
-trigger:
-  - trigger: numeric_state
-    entity_id: !input sensor_entity
-    above: !input threshold
-
-action:
-  - action: !input notify_target
+alias: Phone left home
+triggers:
+  - trigger: state
+    entity_id: device_tracker.phone
+    from: home
+    to: not_home
+    for:
+      minutes: 10
+actions:
+  - action: notify.notify
     data:
-      message: >-
-        {{ state_attr(trigger.entity_id, 'friendly_name') }}
-        exceeded {{ threshold }} (current value: {{ trigger.to_state.state }}).
+      message: "The phone left home."
 ```
 
-## Dashboard Cards
-
-### Sensor value card
+### Alert when an access point goes offline
 
 ```yaml
-type: sensor
-entity: sensor.device_name_air_quality
-name: Air Quality
-graph: line
+alias: Access point offline
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.lobby_connected
+    from: "on"
+    to: "off"
+    for:
+      minutes: 2
+actions:
+  - action: notify.notify
+    data:
+      message: "The lobby access point dropped out of the Wi-Fi cluster."
 ```
 
-### Device summary — entities card
+### Alert when Home Assistant loses the controller
+
+The controller's **Connected** sensor stays available when the REST API stops answering, so it can trigger on that.
+
+```yaml
+alias: Aruba controller unreachable
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.office_connected
+    to: "off"
+    for:
+      minutes: 5
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Aruba controller unreachable
+      message: "Home Assistant has not reached the Aruba virtual controller for five minutes."
+```
+
+### Tell someone when the master changes
+
+A master failover is normal, but a frequent one points at a flaky access point.
+
+```yaml
+alias: Aruba master changed
+triggers:
+  - trigger: state
+    entity_id: sensor.office_master_access_point
+conditions:
+  - condition: template
+    value_template: "{{ trigger.from_state.state not in ['unknown', 'unavailable'] }}"
+actions:
+  - action: notify.notify
+    data:
+      message: "The Aruba master moved from {{ trigger.from_state.state }} to {{ trigger.to_state.state }}."
+```
+
+## Dashboard cards
+
+### Clients per access point
+
+The controller device carries every access point's client count, so one card shows them all:
 
 ```yaml
 type: entities
-title: My Device
+title: Wi-Fi clients
 entities:
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_connectivity
-    name: Connected
-  - entity: binary_sensor.device_name_filter
-    name: Filter Status
-  - entity: switch.device_name_switch
-    name: Power
-  - entity: select.device_name_fan_speed
-    name: Fan Speed
-  - entity: number.device_name_threshold
-    name: Threshold
+  - entity: sensor.office_connected_clients
+    name: Whole cluster
+  - entity: sensor.office_lobby_connected_clients
+    name: Lobby
 ```
 
-### Status badge — multiple entities
-
-```yaml
-type: glance
-title: Device Status
-entities:
-  - entity: binary_sensor.device_name_connectivity
-    name: Online
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_filter
-    name: Filter
-show_state: true
-```
-
-### History graph
+### Client count history
 
 ```yaml
 type: history-graph
-title: Air Quality (last 24 h)
-entities:
-  - entity: sensor.device_name_air_quality
+title: Wi-Fi clients today
 hours_to_show: 24
+entities:
+  - sensor.office_connected_clients
 ```
 
-## Related Documentation
+### Who is home
 
-- [Configuration Reference](./CONFIGURATION.md) - All configuration options
-- [Getting Started](./GETTING_STARTED.md) - Installation and initial setup
-- [GitHub Issues](https://github.com/jpawlowski/ha-integration-blueprint/issues) - Report problems
+```yaml
+type: glance
+title: Presence
+entities:
+  - device_tracker.phone
+```
+
+## Related documentation
+
+- [Getting started](GETTING_STARTED.md)
+- [Reference](CONFIGURATION.md)

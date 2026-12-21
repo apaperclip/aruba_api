@@ -1,0 +1,47 @@
+# serializer version: 1
+# name: test_diagnostics
+  dict({
+    'access_points': list([
+      dict({
+        'connected_clients': 2,
+        'firmware': None,
+        'ip_address': '**REDACTED**',
+        'is_master': None,
+        'mac': None,
+        'model': '315(indoor)',
+        'name': '**REDACTED**',
+        'serial': '**REDACTED**',
+      }),
+      dict({
+        'connected_clients': 0,
+        'firmware': None,
+        'ip_address': '**REDACTED**',
+        'is_master': None,
+        'mac': None,
+        'model': '315(indoor)',
+        'name': '**REDACTED**',
+        'serial': '**REDACTED**',
+      }),
+    ]),
+    'cluster': dict({
+      'ap_count': 2,
+      'client_count': 2,
+      'management_address': '**REDACTED**',
+      'master_ap': '**REDACTED**',
+      'name': '**REDACTED**',
+      'version': '8.10.0.0',
+    }),
+    'config': dict({
+      'host': '**REDACTED**',
+      'password': '**REDACTED**',
+      'port': 4343,
+      'username': '**REDACTED**',
+      'verify_ssl': True,
+    }),
+    'coordinator': dict({
+      'last_exception': None,
+      'last_update_success': True,
+    }),
+    'parsed_client_count': 2,
+  })
+# ---

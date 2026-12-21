@@ -1,195 +1,118 @@
-# Getting Started with Integration Blueprint
+# Getting Started with Aruba API
 
-This guide will help you install and set up the Integration Blueprint custom integration for Home Assistant.
+Aruba API connects Home Assistant to an [Aruba Instant](https://www.arubanetworks.com/products/wireless/access-points/instant-access-points/)
+Wi-Fi cluster through the REST API of its virtual controller. It shows each access point as a device, reports how many
+clients each one serves, and tracks the presence of the wireless clients you choose.
+
+## Supported devices
+
+Aruba Instant (IAP) clusters whose virtual controller offers the REST API.
+
+Tested with:
+
+| Firmware         | Access points  |
+| ---------------- | -------------- |
+| ArubaOS 8.6.0.25 | AP-315, AP-215 |
+
+Other Aruba Instant firmware that offers `allow-rest-api` is expected to work, but has not been tested.
+
+## Unsupported devices
+
+- Access points managed by an Aruba Mobility Controller or Aruba Central in controller mode — they have no Instant
+  virtual controller to ask.
+- AOS-CX and AOS-S switches.
 
 ## Prerequisites
 
-- Home Assistant 2026.11.0 or newer
-- Network connectivity to [external service/device]
+- Home Assistant 2026.11.0 or newer.
+- Home Assistant can reach the virtual controller over HTTPS, by default on port 4343.
+
+1. **Enable the REST API** on the cluster. On the master access point's command line:
+
+   ```text
+   configure terminal
+   allow-rest-api
+   exit
+   commit apply
+   ```
+
+2. **Note the address to connect to**: the virtual controller IP address (VC IP) if the cluster has one, otherwise the
+   master access point's IP address. The REST API answers only on the master.
+3. **Have an administrator account** for the cluster. The integration only reads, but it has not been tested with a
+   read-only account.
 
 ## Installation
 
 ### Via the Marketplace (recommended)
 
 1. Go to **Settings** → **Marketplace**
-2. Add this repository as a custom repository: `https://github.com/jpawlowski/ha-integration-blueprint`, category "Integration". The Marketplace asks you to connect a GitHub account for repositories outside its catalog.
-3. Open "Integration Blueprint" and click "Download"
+2. Add this repository as a custom repository: `https://github.com/apaperclip/aruba_api`, category "Integration". The
+   Marketplace asks you to connect a GitHub account for repositories outside its catalog.
+3. Open "Aruba API" and click "Download"
 
 A restart is not needed for the first installation; updates and removal ask for one.
 
-### Via HACS (only if this integration supports Home Assistant before 2026.11)
-
-1. Open HACS in your Home Assistant instance
-2. Click the three dots in the top right corner
-3. Select "Custom repositories"
-4. Add this repository URL: `https://github.com/jpawlowski/ha-integration-blueprint`
-5. Set category to "Integration"
-6. Click "Add"
-7. Find "Integration Blueprint" in the list and click "Download"
-8. Restart Home Assistant
-
 ### Manual Installation
 
-1. Download the latest release from the [releases page](https://github.com/jpawlowski/ha-integration-blueprint/releases)
-2. Extract the `ha_integration_domain` folder from the archive
-3. Copy it to `custom_components/ha_integration_domain/` in your Home Assistant configuration directory
+1. Download the latest release from the [releases page](https://github.com/apaperclip/aruba_api/releases)
+2. Extract the `aruba_api` folder from the archive
+3. Copy it to `custom_components/aruba_api/` in your Home Assistant configuration directory
 4. Restart Home Assistant
 
-## Initial Setup
+## Configuration
 
-After installation, add the integration:
+1. Go to **Settings** → **Devices & services**.
+2. Select **Add integration** and search for **Aruba API**.
+3. Fill in the form:
 
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search for "Integration Blueprint"
-4. Follow the configuration steps:
+| Field                  | Description                                                                                                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Host                   | The virtual controller or master access point: an IP address, a hostname, or an HTTPS URL. A port in the URL (`https://192.0.2.1:4343`) overrides the Port field. |
+| Port                   | The HTTPS port of the REST API. The default is 4343.                                                                                                              |
+| Username               | The administrator account.                                                                                                                                        |
+| Password               | Its password.                                                                                                                                                     |
+| Verify SSL certificate | Check the controller's TLS certificate. Turn it off only when the controller uses a certificate Home Assistant cannot trust, such as the factory one.             |
 
-### Step 1: Connection Information
+The integration connects once to check the settings before it saves them. It names the entry after the cluster, which
+you can rename at any time.
 
-Enter the required connection details:
+Adding the same cluster twice — even under a different address — is refused: the integration recognises a cluster by
+the serial numbers of its access points.
 
-- **Host/IP Address:** The hostname or IP address of your device/service
-- **API Key/Token:** Your authentication credentials (if applicable)
-- **Port:** Connection port (default: 8080)
+## Configuration options
 
-Click **Submit** to test the connection.
+After setup, select **Configure** on the integration's entry:
 
-### Step 2: Configuration Options
+| Option           | Description                                                                                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Clients to track | The wireless clients that get a device in Home Assistant. The list holds every client the integration has seen since setup, named clients first, offline ones marked. Clearing a client removes its device and entities. |
 
-Configure optional settings:
+To change the host, port or TLS verification later, use **Reconfigure** on the same menu. New credentials go through
+**Reauthenticate**, which Home Assistant offers by itself when the controller rejects the stored ones.
 
-- **Name:** Friendly name for this integration instance
+## What gets created
 
-Click **Submit** to complete setup.
+- **The virtual controller** — one device named after the cluster.
+- **One device per access point**, reached through the virtual controller.
+- **One device per selected client**, reached through the access point it is connected to.
 
-## What Gets Created
+Every entity is listed in the [reference](CONFIGURATION.md#entities). Client device trackers start disabled: enable the
+ones you want under the client's device page.
 
-After successful setup, the integration creates:
+## Removing the integration
 
-### Devices
+1. Go to **Settings** → **Devices & services** and select **Aruba API**.
+2. Next to the entry, select the three-dot menu, then **Delete**.
+3. To remove the files too, delete the integration in the **Marketplace**, or remove `custom_components/aruba_api/`
+   if you installed it manually, and restart Home Assistant.
+4. Optionally turn the REST API off again on the master access point (`no allow-rest-api`, then `commit apply`).
 
-- **Device Name:** Main device representing your connected service/hardware
-  - Model information
-  - Software version
-  - Configuration URL (link to device web interface)
+## Next steps
 
-### Entities
-
-The following entities are automatically created:
-
-#### Sensors
-
-- `sensor.<device_name>_<sensor_name>` - Descriptive sensor measurements
-- More sensors as applicable to your setup
-
-#### Binary Sensors
-
-- `binary_sensor.<device_name>_<sensor_name>` - On/off status indicators
-
-#### Switches
-
-- `switch.<device_name>_<switch_name>` - Controllable on/off switches
-
-#### Other Platforms
-
-Additional entities may be created depending on your device capabilities.
-
-## First Steps
-
-### Dashboard Cards
-
-Add entities to your dashboard:
-
-1. Go to your dashboard
-2. Click **Edit Dashboard** → **Add Card**
-3. Choose card type (e.g., "Entities", "Glance")
-4. Select entities from "Integration Blueprint"
-
-Example entities card:
-
-```yaml
-type: entities
-title: Integration Blueprint
-entities:
-  - sensor.device_name_sensor
-  - binary_sensor.device_name_connectivity
-  - switch.device_name_switch
-```
-
-### Automations
-
-Use the integration in automations:
-
-**Example - Trigger on sensor change:**
-
-```yaml
-automation:
-  - alias: "React to sensor value"
-    trigger:
-      - trigger: state
-        entity_id: sensor.device_name_sensor
-    action:
-      - action: notify.notify
-        data:
-          message: "Sensor changed to {{ trigger.to_state.state }}"
-```
-
-**Example - Control switch based on time:**
-
-```yaml
-automation:
-  - alias: "Turn on in morning"
-    trigger:
-      - trigger: time
-        at: "07:00:00"
-    action:
-      - action: switch.turn_on
-        target:
-          entity_id: switch.device_name_switch
-```
-
-## Troubleshooting
-
-### Connection Failed
-
-If setup fails with connection errors:
-
-1. Verify the host/IP address is correct and reachable
-2. Check that the API key/token is valid
-3. Ensure no firewall is blocking the connection
-4. Check Home Assistant logs for detailed error messages
-
-### Entities Not Updating
-
-If entities show "Unavailable" or don't update:
-
-1. Check that the device/service is online
-2. Verify API credentials haven't expired
-3. Review logs: **Settings** → **System** → **Logs**
-4. Try reloading the integration
-
-### Debug Logging
-
-Enable debug logging to troubleshoot issues:
-
-```yaml
-logger:
-  default: warning
-  logs:
-    custom_components.ha_integration_domain: debug
-```
-
-Add this to `configuration.yaml`, restart, and reproduce the issue. Check logs for detailed information.
-
-## Next Steps
-
-- See [CONFIGURATION.md](./CONFIGURATION.md) for detailed configuration options
-- See [EXAMPLES.md](./EXAMPLES.md) for more automation examples
-- Report issues at [GitHub Issues](https://github.com/jpawlowski/ha-integration-blueprint/issues)
+- [Reference](CONFIGURATION.md) — entities, data updates, known limitations, troubleshooting
+- [Examples](EXAMPLES.md) — automations and dashboard cards
 
 ## Support
 
-For help and discussion:
-
-- [GitHub Discussions](https://github.com/jpawlowski/ha-integration-blueprint/discussions)
-- [Home Assistant Community Forum](https://community.home-assistant.io/)
+- **Issues**: [GitHub Issues](https://github.com/apaperclip/aruba_api/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/apaperclip/aruba_api/discussions)

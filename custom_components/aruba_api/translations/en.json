@@ -1,0 +1,141 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Service is already configured",
+      "unique_id_mismatch": "The connection settings belong to a different Aruba Instant cluster.",
+      "reauth_successful": "Re-authentication was successful",
+      "reconfigure_successful": "Reconfiguration was successful"
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid authentication",
+      "invalid_host": "The host or URL is invalid.",
+      "invalid_response": "The controller returned malformed or unsupported command output.",
+      "not_master": "Connect to the Aruba Instant master AP or virtual controller address.",
+      "rest_disabled": "Enable the REST API on the master AP with `allow-rest-api` before continuing.",
+      "unknown": "Unexpected error"
+    },
+    "step": {
+      "reauth_confirm": {
+        "data": {
+          "password": "Password",
+          "username": "Username"
+        },
+        "data_description": {
+          "password": "The controller administrator password.",
+          "username": "The controller administrator username."
+        },
+        "description": "Enter the current credentials for {name}.",
+        "title": "Authentication expired for {name}"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "host": "The hostname or IP address of the Aruba Instant master AP or virtual controller.",
+          "port": "The HTTPS REST API port.",
+          "verify_ssl": "Verify the controller's TLS certificate."
+        },
+        "description": "Update the connection settings for {name}.",
+        "title": "Reconfigure Aruba Instant"
+      },
+      "user": {
+        "data": {
+          "host": "Host",
+          "password": "Password",
+          "port": "Port",
+          "username": "Username",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "host": "The hostname or IP address of the Aruba Instant master AP or virtual controller.",
+          "password": "The controller administrator password.",
+          "port": "The HTTPS REST API port. The default is 4343.",
+          "username": "The controller administrator username.",
+          "verify_ssl": "Verify the controller's TLS certificate. Disable only if the certificate cannot be trusted."
+        },
+        "description": "Enable the REST API on the Aruba Instant master AP with `allow-rest-api`, then enter the controller connection details.",
+        "title": "Add Aruba Instant"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "connected": {
+        "name": "Connected"
+      },
+      "is_master": {
+        "name": "Master"
+      }
+    },
+    "sensor": {
+      "access_points": {
+        "name": "Access points"
+      },
+      "client_associated_ap": {
+        "name": "Associated access point"
+      },
+      "client_ip_address": {
+        "name": "IP address"
+      },
+      "connected_clients": {
+        "name": "Connected clients"
+      },
+      "ip_address": {
+        "name": "IP address"
+      },
+      "master_access_point": {
+        "name": "Master IP address"
+      },
+      "master_access_point_name": {
+        "name": "Master access point"
+      },
+      "access_point_connected_clients": {
+        "name": "{access_point} connected clients"
+      }
+    }
+  },
+  "exceptions": {
+    "authentication_error": {
+      "message": "Authentication with the Aruba Instant controller failed."
+    },
+    "connection_error": {
+      "message": "Communication with the Aruba Instant controller failed."
+    },
+    "invalid_response": {
+      "message": "The Aruba Instant controller returned malformed or unsupported command output."
+    },
+    "not_master": {
+      "message": "The REST request was sent to an access point that is not the current master."
+    },
+    "rest_disabled": {
+      "message": "The REST API is not enabled on the Aruba Instant controller."
+    },
+    "update_error": {
+      "message": "The Aruba Instant controller could not provide an updated snapshot."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "tracked_clients": "Clients to track"
+        },
+        "data_description": {
+          "tracked_clients": "Only selected clients get a device tracker and client sensors."
+        },
+        "description": "Choose which discovered wireless clients Aruba should track.",
+        "title": "Client devices"
+      }
+    }
+  },
+  "issues": {
+    "cluster_conflict": {
+      "title": "Two Aruba setups share access points",
+      "description": "The access point that identified {title} has left its cluster, and the access points it now reports include one that already identifies {other_title}. Both setups appear to reach the same Aruba Instant cluster.\n\nRemove the setup you no longer need from **Settings > Devices & services**. This message clears itself once only one setup reaches the cluster."
+    }
+  }
+}

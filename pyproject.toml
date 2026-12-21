@@ -6,15 +6,15 @@
 # - [tool.pylint.*] - Optional additional linting (Ruff is sufficient)
 
 [project]
-name = "ha_integration_domain"
+name = "aruba_api"
 version = "0.0.0"              # Version is managed in manifest.json only
 requires-python = ">=3.14"
 
 [tool.setuptools]
-packages = ["custom_components.ha_integration_domain"]
+packages = ["custom_components.aruba_api"]
 
 [tool.pyright]
-include = ["custom_components/ha_integration_domain"]
+include = ["custom_components/aruba_api"]
 exclude = [
     "**/.*",
     "**/__pycache__",
@@ -56,13 +56,14 @@ filterwarnings = [
     # never from this integration, so they would only mask Core's upstream work.
     "ignore:Setting custom ClientSession\\..* attribute is discouraged:DeprecationWarning",
     "ignore:Inheritance class .* from web\\.Application is discouraged:DeprecationWarning",
+    "ignore:It is recommended to use web\\.(App|Request)Key instances for keys:aiohttp.web_exceptions.NotAppKeyWarning",
     # backoff, pinned by Core through aiogithubapi for the frontend, calls a helper Python 3.14 deprecates; it fires
     # on import of homeassistant.components.frontend, before any test runs.
     "ignore:'asyncio\\.iscoroutinefunction' is deprecated:DeprecationWarning:backoff\\._decorator",
 ]
 
 [tool.coverage.run]
-source = ["custom_components/ha_integration_domain"]
+source = ["custom_components/aruba_api"]
 omit = ["tests/*"]
 
 [tool.coverage.report]

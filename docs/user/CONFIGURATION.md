@@ -1,236 +1,140 @@
-# Configuration Reference
+# Reference
 
-This document describes all configuration options and settings available in the Integration Blueprint custom integration.
+Setup and options are in [Getting started](GETTING_STARTED.md). This page lists what the integration provides, how it
+gets its data, what it cannot do, and how to fix common problems.
 
-## Integration Configuration
+## Entities
 
-### Initial Setup Options
+Entity names below are as shown in Home Assistant; each one is prefixed with its device's name.
 
-These options are configured during initial setup via the Home Assistant UI.
+### Virtual controller
 
-#### Connection Settings
+The device named after the cluster.
 
-| Option      | Type    | Required | Default | Description                                  |
-| ----------- | ------- | -------- | ------- | -------------------------------------------- |
-| **Host**    | string  | Yes      | -       | Hostname or IP address of the device/service |
-| **Port**    | integer | No       | 8080    | Connection port                              |
-| **API Key** | string  | Yes\*    | -       | Authentication key or token                  |
-| **Use SSL** | boolean | No       | false   | Enable HTTPS connection                      |
+| Entity                           | Type          | Description                                                                                                                                    |
+| -------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Connected                        | Binary sensor | Whether the last poll of the REST API succeeded. Stays available when the controller cannot be reached, so you can automate on it. Diagnostic. |
+| Connected clients                | Sensor        | Wireless clients in the whole cluster.                                                                                                         |
+| Access points                    | Sensor        | Access points in the cluster. Diagnostic.                                                                                                      |
+| Master access point              | Sensor        | Name of the access point that is currently the master. Diagnostic.                                                                             |
+| Master IP address                | Sensor        | IP address of the current master access point — not the virtual controller's address. Diagnostic.                                              |
+| _Access point_ connected clients | Sensor        | One per access point: its client count, repeated on the controller so every count is on one device page.                                       |
 
-\*Required if the device/service requires authentication.
+### Each access point
 
-#### Update Settings
+| Entity            | Type          | Description                                                                                          |
+| ----------------- | ------------- | ---------------------------------------------------------------------------------------------------- |
+| Connected         | Binary sensor | Whether the access point was in the last poll. An access point that goes offline stays, showing off. |
+| Master            | Binary sensor | Whether it is the cluster's master. Diagnostic.                                                      |
+| Connected clients | Sensor        | Wireless clients on this access point.                                                               |
+| IP address        | Sensor        | Its IP address. Diagnostic.                                                                          |
 
-| Option   | Type   | Required | Default  | Description                                |
-| -------- | ------ | -------- | -------- | ------------------------------------------ |
-| **Name** | string | No       | "Device" | Friendly name for the integration instance |
+### Each selected client
 
-### Options Flow (Reconfiguration)
+Only for the clients chosen under [Clients to track](GETTING_STARTED.md#configuration-options). Disabled by default:
+enable the ones you need on the client's device page.
 
-After initial setup, you can modify settings:
+| Entity                  | Type           | Description                                                                                                                                     |
+| ----------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| _Client_                | Device tracker | **Home** while the client is connected to the cluster, **Away** when it is not. Carries its IP address, hostname and MAC address as attributes. |
+| IP address              | Sensor         | The client's IP address. Diagnostic.                                                                                                            |
+| Associated access point | Sensor         | The access point the client is connected to. Diagnostic.                                                                                        |
 
-1. Go to **Settings** → **Devices & Services**
-2. Find "Integration Blueprint"
-3. Click **Configure**
-4. Modify settings
-5. Click **Submit**
+### Unavailable or unknown
 
-**Available options:**
+- **Unavailable**: the last poll failed all three attempts, or the access point or client is not in it any more.
+- **Unknown**: the poll succeeded, but the controller did not report that value this time.
 
-- Filter replacement threshold: the remaining filter life, in percent, below which the filter replacement warning turns on
-- Name/identifier
-- Connection timeout
-- Additional features (device-specific)
+## Data updates
 
-## Entity Configuration
+The integration polls the virtual controller every 30 seconds. Each poll runs `show aps`, `show client debug`,
+`show summary` and `show version` over the REST API in one session, which it keeps between polls. The integration only
+reads — it never changes the cluster's configuration.
 
-### Entity Customization
+A poll that fails for a reason that can be gone a moment later — the connection, a rejected session, a master failover,
+an answer the integration cannot read — is tried again after 5 seconds, and once more after another 15 seconds, with a
+fresh session where the session may be at fault. Short outages, such as an access point renewing its address, are
+covered that way without anything changing in Home Assistant.
 
-Customize entities via the UI or `configuration.yaml`:
+Only a poll that fails all three attempts makes the entities unavailable; Home Assistant logs it once, then once more
+when it recovers. When the controller rejects the credentials, Home Assistant asks you to reauthenticate straight away.
 
-#### Via Home Assistant UI
+## Known limitations
 
-1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find and click the entity
-3. Click the settings icon
-4. Modify:
-   - Entity ID
-   - Name
-   - Icon
-   - Device class (for applicable entities)
-   - Area assignment
+- **No discovery.** Add the cluster by hand; Home Assistant does not find it on the network.
+- **No YAML.** Setup is from the UI only; an `aruba` entry under `device_tracker:` in `configuration.yaml` is not
+  imported.
+- **Access points have no MAC address link.** Aruba Instant 8.6 does not report access point MAC addresses in
+  `show aps`, so access point devices are identified by serial number and are not linked to the same hardware in other
+  integrations.
+- **An access point that is gone for good stays** as a device that shows **Connected** off, because the integration
+  cannot tell a switched-off access point from a removed one. Delete it from its device page; see
+  [Removing an access point](#removing-an-access-point).
+- **Renaming an access point on the controller** renames its device on the next poll, but its client count on the
+  controller device keeps the old name until the integration is reloaded.
+- **Replacing every access point at once** while Home Assistant is not running makes the cluster look new: reconfigure
+  and reauthenticate refuse it as a different cluster. Remove the entry and add it again. Replacing them one by one is
+  followed automatically.
+- **The client list in the options** only holds clients seen since setup.
 
-#### Via configuration.yaml
+## Removing an access point
 
-```yaml
-homeassistant:
-  customize:
-    sensor.device_name_sensor:
-      friendly_name: "Custom Sensor Name"
-      icon: mdi:custom-icon
-      unit_of_measurement: "units"
-```
+An access point that has left the cluster can be deleted: open its device page, select the three-dot menu, then
+**Delete**. Its entities and its client count on the controller device go with it; its clients move to the access point
+they are connected to now. Access points that are still in the cluster, the controller and client devices cannot be
+deleted this way — clients are removed by clearing them in the options.
 
-### Disabling Entities
+## Troubleshooting
 
-If you don't need certain entities:
+### "The REST API is not enabled on the controller"
 
-1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find the entity
-3. Click it, then click **Settings** icon
-4. Toggle **Enable entity** off
+The cluster does not accept REST requests. Run `allow-rest-api` on the master access point, as described under
+[Prerequisites](GETTING_STARTED.md#prerequisites).
 
-Disabled entities won't update or consume resources.
+### "Connect to the Aruba Instant master AP or virtual controller address"
 
-## Services
+The address belongs to an access point that is not the master. Use the virtual controller IP address, or the current
+master's address shown by the **Master IP address** sensor.
 
-The integration provides the following services:
+### "Failed to connect"
 
-### `ha_integration_domain.refresh_data`
+Home Assistant cannot reach the controller over HTTPS. Check the address and port (4343 by default), and that a
+firewall or VLAN does not block Home Assistant. If the controller uses its factory certificate, turn off
+**Verify SSL certificate** under **Reconfigure**.
 
-Fetch the current device state immediately instead of waiting for the next poll.
+### "The controller returned malformed or unsupported command output"
 
-**Service data:**
+The controller answered, but in a format the integration cannot read, or without any access point serial numbers to
+identify the cluster by. Please [open an issue](https://github.com/apaperclip/aruba_api/issues) with the firmware
+version and the integration's diagnostics.
 
-| Parameter         | Type   | Required | Description                        |
-| ----------------- | ------ | -------- | ---------------------------------- |
-| `config_entry_id` | string | Yes      | The configuration entry to refresh |
+### Two Aruba setups share access points
 
-The action returns `refreshed_at`, `success` and `value_count`, so an automation can react to
-whether the refresh actually produced data.
+A repair under **Settings** → **System** → **Repairs** says two entries reach the same cluster. It appears after the
+access point that identified one entry left the cluster, when another entry already uses one of the access points that
+remain — usually because the same cluster was added twice. Delete the entry you do not need; the repair clears itself
+on the next poll.
 
-**Example:**
+### Debug logging
 
-```yaml
-action: ha_integration_domain.refresh_data
-data:
-  config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
-```
-
-### Using Services in Automations
-
-```yaml
-automation:
-  - alias: "Refresh at sunset"
-    trigger:
-      - trigger: sun
-        event: sunset
-    action:
-      - action: ha_integration_domain.refresh_data
-        data:
-          config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
-```
-
-## Advanced Configuration
-
-### Multiple Instances
-
-You can add multiple instances of this integration for different devices:
-
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search for "Integration Blueprint"
-4. Configure with different connection details
-
-Each instance creates separate entities with unique entity IDs.
-
-### Network Configuration
-
-If the device is on a different network or behind a firewall:
-
-- Ensure ports are open (default: 8080)
-- Configure port forwarding if needed
-- Consider VPN for remote access
-- Some devices may require static IP addresses
-
-### Polling Behavior
-
-The integration polls the device at a fixed interval chosen to suit it; the interval is not configurable. To fetch
-the current state sooner, call the `refresh_data` action, or use Home Assistant's
-[polling options](https://www.home-assistant.io/common-tasks/general/#defining-a-custom-polling-interval) to disable
-polling and drive updates from an automation.
-
-## Diagnostic Data
-
-The integration provides diagnostic data for troubleshooting:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find "Integration Blueprint"
-3. Click on the device
-4. Click **Download Diagnostics**
-
-Diagnostic data includes:
-
-- Connection status
-- Last update timestamp
-- API response data
-- Entity states
-- Error history
-
-**Privacy note:** Diagnostic data may contain sensitive information. Review before sharing.
-
-## Blueprints
-
-The integration works with Home Assistant Blueprints for reusable automations:
-
-### Example Blueprint
+Add to `configuration.yaml` and restart Home Assistant:
 
 ```yaml
-blueprint:
-  name: Integration Blueprint Alert
-  description: Send notification when sensor exceeds threshold
-  domain: automation
-  input:
-    sensor_entity:
-      name: Sensor
-      selector:
-        entity:
-          domain: sensor
-          integration: ha_integration_domain
-    threshold:
-      name: Threshold
-      selector:
-        number:
-          min: 0
-          max: 100
-
-trigger:
-  - trigger: numeric_state
-    entity_id: !input sensor_entity
-    above: !input threshold
-
-action:
-  - action: notify.notify
-    data:
-      message: "Sensor exceeded threshold!"
+logger:
+  default: warning
+  logs:
+    custom_components.aruba_api: debug
+    aioarubainstant: debug
 ```
 
-## Configuration Examples
+Or enable debug logging for the integration from its entry in **Settings** → **Devices & services**.
 
-See [EXAMPLES.md](./EXAMPLES.md) for complete automation and dashboard examples.
+### Diagnostics
 
-## Troubleshooting Configuration
+Download them from the integration's entry: three-dot menu → **Download diagnostics**. Credentials, addresses, names,
+MAC addresses and serial numbers are redacted.
 
-### Config Entry Fails to Load
+## Related documentation
 
-If the integration fails to load after configuration:
-
-1. Check Home Assistant logs for errors
-2. Verify connection details are correct
-3. Test connectivity from Home Assistant to the device
-4. Try removing and re-adding the integration
-
-### Options Don't Save
-
-If configuration changes aren't persisted:
-
-1. Check for validation errors in the UI
-2. Ensure values are within allowed ranges
-3. Review logs for detailed error messages
-4. Try restarting Home Assistant
-
-## Related Documentation
-
-- [Getting Started](./GETTING_STARTED.md) - Installation and initial setup
-- [Examples](./EXAMPLES.md) - Automation and dashboard examples
-- [GitHub Issues](https://github.com/jpawlowski/ha-integration-blueprint/issues) - Report problems
+- [Getting started](GETTING_STARTED.md)
+- [Examples](EXAMPLES.md)
