@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/apaperclip/aruba_api/compare/v0.2.0...v0.2.1) (2026-12-22)
+
+
+### 🎉 What's new
+
+* group devices into "Cluster & access points" and "Wi-Fi clients" ([#10](https://github.com/apaperclip/aruba_api/issues/10)) ([bd13486](https://github.com/apaperclip/aruba_api/commit/bd13486d86635b1eaed23290e75941a861c53341))
+
 ## [0.2.0](https://github.com/apaperclip/aruba_api/compare/v0.1.0...v0.2.0) (2026-12-21)
 
 
