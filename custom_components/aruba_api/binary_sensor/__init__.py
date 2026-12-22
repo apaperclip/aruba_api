@@ -1,6 +1,8 @@
 """Binary sensor platform for aruba_api."""
 
+from custom_components.aruba_api.const import SUBENTRY_INFRASTRUCTURE
 from custom_components.aruba_api.data import ArubaConfigEntry
+from custom_components.aruba_api.utils.subentries import group_subentry_id
 from homeassistant.components.binary_sensor import DOMAIN as BINARY_SENSOR_DOMAIN, BinarySensorEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -20,7 +22,8 @@ async def async_setup_entry(
 ) -> None:
     """Set up Aruba connectivity sensors."""
     coordinator = entry.runtime_data
-    async_add_entities([ArubaApiConnectivityBinarySensor(coordinator, entry)])
+    subentry_id = group_subentry_id(entry, SUBENTRY_INFRASTRUCTURE)
+    async_add_entities([ArubaApiConnectivityBinarySensor(coordinator, entry)], config_subentry_id=subentry_id)
 
     tracked: set[str] = set()
     master_tracked: set[str] = set()
@@ -49,7 +52,7 @@ async def async_setup_entry(
             )
             for access_point_id in sorted(new_master_access_points)
         )
-        async_add_entities(new_entities)
+        async_add_entities(new_entities, config_subentry_id=subentry_id)
 
     add_access_point_entities()
     entry.async_on_unload(coordinator.async_add_listener(add_access_point_entities))
@@ -88,4 +91,4 @@ async def async_setup_entry(
                 )
             )
 
-    async_add_entities(restored)
+    async_add_entities(restored, config_subentry_id=subentry_id)

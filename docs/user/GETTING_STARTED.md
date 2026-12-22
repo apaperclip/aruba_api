@@ -96,6 +96,10 @@ To change the host, port or TLS verification later, use **Reconfigure** on the s
 - **One device per access point**, reached through the virtual controller.
 - **One device per selected client**, reached through the access point it is connected to.
 
+On the integration's page the devices sit in two groups under the entry: **Cluster & access points** and
+**Wi-Fi clients**. Deleting a group from its three-dot menu deletes its devices and entities; reloading the integration
+creates the group again with the devices it currently finds, but names and settings you gave them are gone.
+
 Every entity is listed in the [reference](CONFIGURATION.md#entities). Client device trackers start disabled: enable the
 ones you want under the client's device page.
 
