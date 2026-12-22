@@ -2,12 +2,13 @@
 
 from yarl import URL
 
-from custom_components.aruba_api.const import DOMAIN, MANUFACTURER
+from custom_components.aruba_api.const import DOMAIN, MANUFACTURER, SUBENTRY_INFRASTRUCTURE
 from custom_components.aruba_api.data import ArubaConfigEntry
 from custom_components.aruba_api.entity_utils.device_info import (
     access_point_device_identifier,
     virtual_controller_device_identifier,
 )
+from custom_components.aruba_api.utils.subentries import group_subentry_id
 from homeassistant.components.device_tracker import DOMAIN as DEVICE_TRACKER_DOMAIN
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.config_entries import ConfigEntryState
@@ -57,8 +58,10 @@ def update_devices(
     device_registry = dr.async_get(hass)
     host = entry.data[CONF_HOST]
     cluster = coordinator.data.cluster
+    infrastructure_subentry_id = group_subentry_id(entry, SUBENTRY_INFRASTRUCTURE)
     virtual_controller_device = device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
+        config_subentry_id=infrastructure_subentry_id,
         configuration_url=URL.build(
             scheme="https",
             host=host,
@@ -76,6 +79,7 @@ def update_devices(
         connections = {(dr.CONNECTION_NETWORK_MAC, access_point.mac)} if access_point.mac else set()
         access_point_device = device_registry.async_get_or_create(
             config_entry_id=entry.entry_id,
+            config_subentry_id=infrastructure_subentry_id,
             connections=connections,
             identifiers={access_point_device_identifier(entry.entry_id, access_point_id)},
             manufacturer=MANUFACTURER,

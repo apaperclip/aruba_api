@@ -1,7 +1,8 @@
 """Device tracker platform for aruba_api."""
 
-from custom_components.aruba_api.const import CONF_TRACKED_CLIENTS, DOMAIN
+from custom_components.aruba_api.const import CONF_TRACKED_CLIENTS, DOMAIN, SUBENTRY_CLIENTS
 from custom_components.aruba_api.data import ArubaConfigEntry
+from custom_components.aruba_api.utils.subentries import group_subentry_id
 from homeassistant.components.device_tracker import DOMAIN as DEVICE_TRACKER_DOMAIN
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -22,6 +23,7 @@ async def async_setup_entry(
     tracked_clients = set(entry.options.get(CONF_TRACKED_CLIENTS, []))
     tracked: set[str] = set()
     unique_id_prefix = f"{entry.entry_id}_"
+    subentry_id = group_subentry_id(entry, SUBENTRY_CLIENTS)
 
     @callback
     def add_new_entities() -> None:
@@ -30,7 +32,8 @@ async def async_setup_entry(
             return
         tracked.update(new_macs)
         async_add_entities(
-            ArubaScannerEntity(coordinator, entry, mac, coordinator.clients[mac]) for mac in sorted(new_macs)
+            (ArubaScannerEntity(coordinator, entry, mac, coordinator.clients[mac]) for mac in sorted(new_macs)),
+            config_subentry_id=subentry_id,
         )
 
     add_new_entities()
@@ -51,4 +54,4 @@ async def async_setup_entry(
         tracked.add(mac)
         restored.append(ArubaScannerEntity(coordinator, entry, mac))
 
-    async_add_entities(restored)
+    async_add_entities(restored, config_subentry_id=subentry_id)

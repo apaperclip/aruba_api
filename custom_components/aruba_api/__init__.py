@@ -14,6 +14,7 @@ from .const import CONF_TRACKED_CLIENTS
 from .coordinator import ArubaDataUpdateCoordinator
 from .data import ArubaConfigEntry
 from .utils.device_registry import async_remove_departed_access_point, remove_untracked_client_devices, update_devices
+from .utils.subentries import async_ensure_group_subentries
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ArubaConfigEntry) -> Non
     entry.async_on_unload(hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, _async_close_client))
     tracked_clients = set(entry.options.get(CONF_TRACKED_CLIENTS, []))
     remove_untracked_client_devices(hass, entry, tracked_clients)
+    async_ensure_group_subentries(hass, entry)
     update_devices(hass, entry)
     entry.async_on_unload(coordinator.async_add_listener(partial(update_devices, hass, entry)))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

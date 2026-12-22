@@ -1,8 +1,9 @@
 """Sensor platform for aruba_api."""
 
-from custom_components.aruba_api.const import CONF_TRACKED_CLIENTS
+from custom_components.aruba_api.const import CONF_TRACKED_CLIENTS, SUBENTRY_CLIENTS, SUBENTRY_INFRASTRUCTURE
 from custom_components.aruba_api.coordinator import ArubaDataUpdateCoordinator
 from custom_components.aruba_api.data import ArubaConfigEntry
+from custom_components.aruba_api.utils.subentries import group_subentry_id
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN, SensorEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -24,8 +25,10 @@ async def async_setup_entry(
     """Set up Aruba sensors."""
     coordinator = entry.runtime_data
     entity_registry = er.async_get(hass)
+    subentry_id = group_subentry_id(entry, SUBENTRY_INFRASTRUCTURE)
     async_add_entities(
-        ArubaVirtualControllerSensor(coordinator, entry, description) for description in VIRTUAL_CONTROLLER_SENSORS
+        (ArubaVirtualControllerSensor(coordinator, entry, description) for description in VIRTUAL_CONTROLLER_SENSORS),
+        config_subentry_id=subentry_id,
     )
 
     tracked: set[tuple[str, str]] = set()
@@ -58,7 +61,7 @@ async def async_setup_entry(
                 )
         if not new_entities:
             return
-        async_add_entities(new_entities)
+        async_add_entities(new_entities, config_subentry_id=subentry_id)
 
     add_access_point_entities()
     entry.async_on_unload(coordinator.async_add_listener(add_access_point_entities))
@@ -91,7 +94,7 @@ async def async_setup_entry(
             )
             break
 
-    async_add_entities(restored)
+    async_add_entities(restored, config_subentry_id=subentry_id)
 
     unique_id_prefix = f"{entry.entry_id}_virtual_controller_ap_"
     controller_restored: list[ArubaControllerAccessPointClientsSensor] = []
@@ -115,7 +118,7 @@ async def async_setup_entry(
             )
         )
 
-    async_add_entities(controller_restored)
+    async_add_entities(controller_restored, config_subentry_id=subentry_id)
     _setup_client_sensors(coordinator, entry, entity_registry, async_add_entities)
 
 
@@ -127,6 +130,7 @@ def _setup_client_sensors(
 ) -> None:
     """Set up current and restored Aruba client sensors."""
     selected_clients = set(entry.options.get(CONF_TRACKED_CLIENTS, []))
+    subentry_id = group_subentry_id(entry, SUBENTRY_CLIENTS)
     client_tracked: set[tuple[str, str]] = set()
 
     @callback
@@ -142,7 +146,7 @@ def _setup_client_sensors(
                 client_tracked.add(entity_key)
                 new_entities.append(ArubaClientSensor(coordinator, entry, mac, description, client))
         if new_entities:
-            async_add_entities(new_entities)
+            async_add_entities(new_entities, config_subentry_id=subentry_id)
 
     add_client_entities()
     entry.async_on_unload(coordinator.async_add_listener(add_client_entities))
@@ -176,4 +180,4 @@ def _setup_client_sensors(
             )
             break
 
-    async_add_entities(client_restored)
+    async_add_entities(client_restored, config_subentry_id=subentry_id)
